@@ -32,7 +32,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(origin + urlFor('ar-recorridos'));
+    await page.goto(origin + urlFor('gr-modelo'));
     await page.getByText('Completa el paso anterior', { exact: true }).waitFor();
     assert.deepEqual((await progress(page)).completed ?? [], []);
     for (const meta of lessons) {
@@ -71,7 +71,7 @@ try {
           .getByText(/Resultado devuelto: \[\s*0,\s*2\s*\]/)
           .waitFor();
       }
-      if (['tm-cp2', 'tm-cp3'].includes(meta.id)) {
+      if (['tm-cp2', 'tm-cp3', 'tm-cp4'].includes(meta.id)) {
         const example = page.locator('#lesson .code-example').last();
         await example.locator(':scope > summary').click();
         await example.getByRole('button', { name: 'Ejecutar código', exact: true }).click();
@@ -93,7 +93,10 @@ try {
           await restore.click();
           assert.equal(await card.locator('.code-editor').inputValue(), source.code);
         }
-        if (['an-informe', 'tm-cp1', 'tm-cp2', 'tm-cp3'].includes(meta.id) && index === 3) {
+        if (
+          ['an-informe', 'tm-cp1', 'tm-cp2', 'tm-cp3', 'tm-cp4'].includes(meta.id) &&
+          index === 3
+        ) {
           const followUp = scope.locator(`[data-activity="${data.activities[4].id}"] .code-editor`);
           assert.equal(await followUp.isDisabled(), true);
           await card.locator('.code-editor').fill(activity.starter);
@@ -110,6 +113,8 @@ try {
                 'Con horizonte 4 se incluyen tanto la salida como la llegada de ese minuto.',
               'tm-cp3':
                 'Dos homónimos conservan sus códigos. El ajuste solo afecta al código recibido.',
+              'tm-cp4':
+                'Cerrar B elimina los dos tramos relacionados. La capacidad del tramo directo es 1.',
             }[meta.id],
           );
         }
@@ -155,9 +160,14 @@ try {
       read('content/lessons/algoritmia/tm-cp2.json').activities[3].solution,
     );
     assert.match(restored.projectArtifacts['algoritmia/tm-cp3/integrar-tesla'].notes, /homónimos/);
-    await page.goto(origin + urlFor('gr-modelo'));
+    assert.match(restored.projectArtifacts['algoritmia/tm-cp4/integrar-tesla'].notes, /Cerrar B/);
+    assert.equal(
+      restored.projectArtifacts['algoritmia/tm-cp3/integrar-tesla'].code,
+      read('content/lessons/algoritmia/tm-cp3.json').activities[3].solution,
+    );
+    await page.goto(origin + urlFor('pd-dyc'));
     await page.getByText('Contenido en preparación', { exact: true }).waitFor();
-    await page.goto(origin + urlFor('tm-cp3'));
+    await page.goto(origin + urlFor('tm-cp4'));
     await page.locator('#lesson').waitFor();
     await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
     for (const theme of ['dark', 'light']) {

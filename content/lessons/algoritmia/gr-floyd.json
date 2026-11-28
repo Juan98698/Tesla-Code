@@ -1,0 +1,1287 @@
+{
+  "id": "gr-floyd",
+  "outcome": "Construir la matriz de Floyd–Warshall y consultarla respetando dirección, ceros y ausencia.",
+  "requiresConcepts": [
+    "algoritmia.gr-astar.heuristica-admisible",
+    "algoritmia.gr-astar.coste-estimado",
+    "algoritmia.gr-astar.comparacion-con-dijkstra"
+  ],
+  "html": "<h3>Misión de Tesla Metro</h3><p>Precomputa los tiempos de una red pequeña para contestar muchas parejas de estaciones.</p><p>Vértices distintos en el orden dado. Tramos válidos dirigidos con minutos enteros no negativos. Matriz[i][j] da el coste i→j y null indica que no existe ruta. Consultas con algún ID desconocido devuelven null.</p>\n<h3>Todos los pares</h3><p>Una consulta calcula una pareja origen-destino. Para responder muchas sobre una red estable podemos preparar una matriz V por V. Inicia la diagonal a 0 con el camino vacío y las otras celdas a null. Si hay tramos paralelos conserva el menor peso. A→B y B→A ocupan celdas independientes.</p>\n<h3>Vértices intermedios</h3><p>El vértice k funciona como escala autorizada en una pasada. Cada par i,j elige el mejor coste entre el registrado y pasar por k, que suma los trayectos i→k y k→j. Al terminar k se han autorizado todos los vértices hasta k como escalas. Deja el ciclo k por fuera para conservar ese significado. Si falta cualquiera de los dos trayectos, omite la suma; en JavaScript null se coerciona a cero en una suma.</p>\n<h3>Cuándo usarlo</h3><p>La matriz ocupa O(V²) y preparar todos los pares cuesta O(V³). En una red dispersa y con pocas consultas, haz Dijkstra desde los orígenes que necesites. Si la red cambia, hay que recalcular o invalidar la tabla. Aquí se miden tiempos no negativos y la diagonal permanece cero.</p>\n<section class=\"worked-example\"><h3>Ejemplo razonado</h3><p>A→B tiene enlaces de 4 y 0, B→C cuesta 3 y A→C cuesta 8. D está aislada.</p><p>Inicia A→B en 0. Cuando B se permite como escala, A→C recibe la propuesta 0+3 y mejora de 8 a 3.</p><p>A→C cuesta 3. C→A es null. D→D sigue en cero.</p></section>\n<h3>Prueba matrizDeCostos</h3><p>Math.min conserva el tramo paralelo más barato. Usa null fuera de la diagonal si aún no conoces un coste.</p><p>Predice el retorno con matrizDeCostos([\"A\",\"B\",\"C\",\"D\"], [[\"A\",\"C\",8],[\"A\",\"B\",4],[\"A\",\"B\",0],[\"B\",\"C\",3]]).</p><pre data-language=\"javascript\">function matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) =&gt; [v, i]));\n  const costos = vertices.map((_, i) =&gt;\n    vertices.map((_, j) =&gt; (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}</pre><p>Salida esperada</p><pre data-language=\"json\">[[0,0,8,null],[null,0,3,null],[null,null,0,null],[null,null,null,0]]</pre>\n<h3>Prueba costosPorTodos</h3><p>La tabla se actualiza durante cada pasada. Con diagonal cero, usar la fila o columna k mantiene sus valores.</p><p>Predice el retorno con costosPorTodos([\"A\",\"B\",\"C\",\"D\"], [[\"A\",\"C\",8],[\"A\",\"B\",4],[\"A\",\"B\",0],[\"B\",\"C\",3]]).</p><pre data-language=\"javascript\">function matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) =&gt; [v, i]));\n  const costos = vertices.map((_, i) =&gt;\n    vertices.map((_, j) =&gt; (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\n\nfunction costosPorTodos(vertices, tramos) {\n  const costos = matrizDeCostos(vertices, tramos);\n  for (let k = 0; k &lt; vertices.length; k++) {\n    for (let i = 0; i &lt; vertices.length; i++) {\n      if (costos[i][k] === null) continue;\n      for (let j = 0; j &lt; vertices.length; j++) {\n        if (costos[k][j] === null) continue;\n        const propuesta = costos[i][k] + costos[k][j];\n        if (propuesta &lt; (costos[i][j] ?? Infinity)) costos[i][j] = propuesta;\n      }\n    }\n  }\n  return costos;\n}</pre><p>Salida esperada</p><pre data-language=\"json\">[[0,0,3,null],[null,0,3,null],[null,null,0,null],[null,null,null,0]]</pre>\n<h3>Preparar la entrega</h3><p>Reutiliza la matriz en un lote de consultas. Conserva la alternativa por trayecto único para redes grandes.</p>",
+  "examples": [
+    {
+      "id": "gr-floyd-ejemplo-1",
+      "language": "javascript",
+      "code": "function matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  const costos = vertices.map((_, i) =>\n    vertices.map((_, j) => (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\n",
+      "stdout": "",
+      "sample": {
+        "name": "Red dispersa",
+        "args": [
+          [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          [
+            [
+              "A",
+              "C",
+              8
+            ],
+            [
+              "A",
+              "B",
+              4
+            ],
+            [
+              "A",
+              "B",
+              0
+            ],
+            [
+              "B",
+              "C",
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            0,
+            8,
+            null
+          ],
+          [
+            null,
+            0,
+            3,
+            null
+          ],
+          [
+            null,
+            null,
+            0,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            0
+          ]
+        ],
+        "preserveArgs": true,
+        "entrypoint": "matrizDeCostos"
+      }
+    },
+    {
+      "id": "gr-floyd-ejemplo-2",
+      "language": "javascript",
+      "code": "function matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  const costos = vertices.map((_, i) =>\n    vertices.map((_, j) => (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\n\nfunction costosPorTodos(vertices, tramos) {\n  const costos = matrizDeCostos(vertices, tramos);\n  for (let k = 0; k < vertices.length; k++) {\n    for (let i = 0; i < vertices.length; i++) {\n      if (costos[i][k] === null) continue;\n      for (let j = 0; j < vertices.length; j++) {\n        if (costos[k][j] === null) continue;\n        const propuesta = costos[i][k] + costos[k][j];\n        if (propuesta < (costos[i][j] ?? Infinity)) costos[i][j] = propuesta;\n      }\n    }\n  }\n  return costos;\n}\n",
+      "stdout": "",
+      "sample": {
+        "name": "Paso por B",
+        "args": [
+          [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          [
+            [
+              "A",
+              "C",
+              8
+            ],
+            [
+              "A",
+              "B",
+              4
+            ],
+            [
+              "A",
+              "B",
+              0
+            ],
+            [
+              "B",
+              "C",
+              3
+            ]
+          ]
+        ],
+        "expected": [
+          [
+            0,
+            0,
+            3,
+            null
+          ],
+          [
+            null,
+            0,
+            3,
+            null
+          ],
+          [
+            null,
+            null,
+            0,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            0
+          ]
+        ],
+        "preserveArgs": true,
+        "entrypoint": "costosPorTodos"
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "prompt": "¿Qué representa la diagonal cero?",
+      "options": [
+        "El trayecto vacío",
+        "Que siempre hay bucles",
+        "Vértice ausente"
+      ],
+      "answer": 0,
+      "explanation": "No se necesita ninguna conexión para quedarse.",
+      "id": "pregunta-1",
+      "type": "choice",
+      "concept": "algoritmia.gr-floyd.todos-los-pares"
+    },
+    {
+      "prompt": "¿Cuál es la variable del ciclo exterior?",
+      "options": [
+        "El destino j",
+        "El nuevo intermedio k",
+        "El origen i"
+      ],
+      "answer": 1,
+      "explanation": "Cada pasada extiende el conjunto de intermedios admitidos.",
+      "id": "pregunta-2",
+      "type": "choice",
+      "concept": "algoritmia.gr-floyd.vertices-intermedios"
+    },
+    {
+      "prompt": "¿Una arista A→B llena B→A?",
+      "options": [
+        "Sí, siempre",
+        "Sí, si A→B vale cero",
+        "Solo si también existe la arista de vuelta"
+      ],
+      "answer": 2,
+      "explanation": "La matriz del grafo dirigido tiene dos celdas diferentes.",
+      "id": "pregunta-3",
+      "type": "choice",
+      "concept": "algoritmia.gr-floyd.todos-los-pares"
+    },
+    {
+      "prompt": "¿Cuándo existe la propuesta por k?",
+      "options": [
+        "Cuando los dos trayectos existen",
+        "Siempre que i llegue a k",
+        "Si el directo pesa menos de cero"
+      ],
+      "answer": 0,
+      "explanation": "La concatenación requiere ambas mitades.",
+      "id": "pregunta-4",
+      "type": "choice",
+      "concept": "algoritmia.gr-floyd.vertices-intermedios"
+    }
+  ],
+  "activities": [
+    {
+      "id": "entender-modelo",
+      "type": "case-study",
+      "concept": "algoritmia.gr-floyd.todos-los-pares",
+      "prompt": "Predice y explica el comportamiento del planificador",
+      "brief": "A→B tiene enlaces de 4 y 0, B→C cuesta 3 y A→C cuesta 8. D está aislada.",
+      "evidence": [
+        {
+          "label": "Contrato",
+          "text": "Vértices distintos en el orden dado. Tramos válidos dirigidos con minutos enteros no negativos. Matriz[i][j] da el coste i→j y null indica que no existe ruta. Consultas con algún ID desconocido devuelven null."
+        },
+        {
+          "label": "Situación",
+          "text": "A→B tiene enlaces de 4 y 0, B→C cuesta 3 y A→C cuesta 8. D está aislada."
+        }
+      ],
+      "decisions": [
+        {
+          "prompt": "¿Cuánto guardas en A→B al inicializar?",
+          "options": [
+            "0",
+            "4",
+            "null"
+          ],
+          "answer": 0,
+          "explanation": "Se conserva el enlace paralelo de menor coste.",
+          "id": "decision-1",
+          "errorHint": "Se conserva el enlace paralelo de menor coste."
+        },
+        {
+          "prompt": "¿Cuánto vale A→C al probar B?",
+          "options": [
+            "11",
+            "3",
+            "8"
+          ],
+          "answer": 1,
+          "explanation": "Suma los costes de los dos tramos disponibles.",
+          "id": "decision-2",
+          "errorHint": "Suma los costes de los dos tramos disponibles."
+        }
+      ],
+      "hint": "Se conserva el enlace paralelo de menor coste.",
+      "explanation": "Inicia A→B en 0. Cuando B se permite como escala, A→C recibe la propuesta 0+3 y mejora de 8 a 3.",
+      "learningStep": {
+        "project": "tesla-metro",
+        "phase": "entender",
+        "label": "Entender",
+        "input": "Caso y datos de la misión.",
+        "output": "Una predicción con sus razones.",
+        "reflection": "Escribe cuatro celdas iniciales.",
+        "requires": [],
+        "from": "algoritmia/gr-astar/integrar-tesla"
+      }
+    },
+    {
+      "id": "implementar-estructura",
+      "type": "javascript",
+      "concept": "algoritmia.gr-floyd.todos-los-pares",
+      "prompt": "Inicializa la tabla de tiempos directos.",
+      "starter": "function crearDoble() {\n  const raiz = {};\n  raiz.siguiente = raiz;\n  raiz.anterior = raiz;\n  return raiz;\n}\n\nfunction ponerAntes(destino, valor) {\n  const nodo = { valor, anterior: destino.anterior, siguiente: destino };\n  nodo.anterior.siguiente = nodo;\n  destino.anterior = nodo;\n  return nodo;\n}\n\nfunction sacarDoble(nodo) {\n  nodo.anterior.siguiente = nodo.siguiente;\n  nodo.siguiente.anterior = nodo.anterior;\n}\n\nfunction crearLRU(capacidad) {\n  const raiz = crearDoble();\n  const indice = new Map();\n  function promover(nodo) {\n    sacarDoble(nodo);\n    indice.set(nodo.valor.clave, ponerAntes(raiz, nodo.valor));\n  }\n  return {\n    leer(clave) {\n      const nodo = indice.get(clave);\n      if (!nodo) return { acierto: false, valor: null };\n      promover(nodo);\n      return { acierto: true, valor: nodo.valor.valor };\n    },\n    guardar(clave, valor) {\n      if (capacidad === 0) return;\n      const nodo = indice.get(clave);\n      if (nodo) {\n        nodo.valor.valor = valor;\n        promover(nodo);\n        return;\n      }\n      if (indice.size === capacidad) {\n        const expulsado = raiz.siguiente;\n        sacarDoble(expulsado);\n        indice.delete(expulsado.valor.clave);\n      }\n      indice.set(clave, ponerAntes(raiz, { clave, valor }));\n    },\n    orden() {\n      const claves = [];\n      for (let nodo = raiz.siguiente; nodo !== raiz; nodo = nodo.siguiente)\n        claves.push(nodo.valor.clave);\n      return claves;\n    },\n  };\n}\n\nfunction tablaPrefijos(patron) {\n  const pi = Array(patron.length).fill(0);\n  let largo = 0;\n  for (let i = 1; i < patron.length; i++) {\n    while (largo && patron[i] !== patron[largo]) largo = pi[largo - 1];\n    if (patron[i] === patron[largo]) largo++;\n    pi[i] = largo;\n  }\n  return pi;\n}\n\nfunction buscarKMP(texto, patron) {\n  if (!patron.length)\n    return Array.from({ length: texto.length + 1 }, (_, i) => i);\n  const pi = tablaPrefijos(patron);\n  const indices = [];\n  let largo = 0;\n  for (let i = 0; i < texto.length; i++) {\n    while (largo && texto[i] !== patron[largo]) largo = pi[largo - 1];\n    if (texto[i] === patron[largo]) largo++;\n    if (largo === patron.length) {\n      indices.push(i - patron.length + 1);\n      largo = pi[largo - 1];\n    }\n  }\n  return indices;\n}\n\nfunction canonizarNombre(texto) {\n  return texto.trim().toLowerCase().normalize(\"NFC\");\n}\n\nfunction indiceDeNombres(estaciones) {\n  const porNombre = new Map();\n  for (const [codigo, nombre] of estaciones) {\n    const clave = canonizarNombre(nombre);\n    if (!porNombre.has(clave)) porNombre.set(clave, []);\n    porNombre.get(clave).push(codigo);\n  }\n  return porNombre;\n}\n\nfunction catalogoTesla(estaciones, acciones, capacidad) {\n  const nombres = indiceDeNombres(estaciones);\n  const cache = crearLRU(capacidad);\n  const historia = [];\n  const respuestas = [];\n  for (const [modo, consulta] of acciones) {\n    if (modo === \"deshacer\") {\n      respuestas.push(historia.pop() ?? null);\n      continue;\n    }\n    const clave = canonizarNombre(consulta);\n    const claveCache = JSON.stringify([modo, clave]);\n    const previa = cache.leer(claveCache);\n    let codigos = previa.valor;\n    if (!previa.acierto) {\n      if (clave === \"\") codigos = [];\n      else if (modo === \"exacta\") codigos = nombres.get(clave) ?? [];\n      else {\n        const aceptados = new Set();\n        for (const nombre of nombres.keys()) {\n          if (buscarKMP(nombre, clave).length) aceptados.add(nombre);\n        }\n        codigos = estaciones\n          .filter(([, nombre]) => aceptados.has(canonizarNombre(nombre)))\n          .map(([codigo]) => codigo);\n      }\n      cache.guardar(claveCache, codigos);\n    }\n    historia.push({ modo, clave, codigos });\n    respuestas.push({ acierto: previa.acierto, codigos });\n  }\n  return { respuestas, historia };\n}\n\nfunction limiteHorario(datos, hora, despues = false) {\n  let inicio = 0;\n  let fin = datos.length;\n  while (inicio < fin) {\n    const medio = inicio + Math.floor((fin - inicio) / 2);\n    const minuto = datos[medio];\n    if (minuto < hora || (despues && minuto === hora)) inicio = medio + 1;\n    else fin = medio;\n  }\n  return inicio;\n}\n\nfunction mezclarHorarios(a, b) {\n  const salida = [];\n  let i = 0;\n  let j = 0;\n  while (i < a.length && j < b.length) {\n    if (a[i][0] <= b[j][0]) salida.push(a[i++]);\n    else salida.push(b[j++]);\n  }\n  for (; i < a.length; i++) salida.push(a[i]);\n  for (; j < b.length; j++) salida.push(b[j]);\n  return salida;\n}\n\nfunction ordenarMezcla(registros) {\n  if (registros.length < 2) return registros.slice();\n  const medio = Math.floor(registros.length / 2);\n  const izquierda = ordenarMezcla(registros.slice(0, medio));\n  const derecha = ordenarMezcla(registros.slice(medio));\n  return mezclarHorarios(izquierda, derecha);\n}\n\nfunction bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction agendaInicial(viajes) {\n  return ordenarMezcla(viajes.map(([id, origen, salida]) => [salida, id]));\n}\n\nfunction simularLlegadas(viajes, hasta) {\n  const eventos = viajes.map((viaje, i) => [viaje[2], i, i, 0]);\n  const cola = crearColaPrioridad(\n    eventos,\n    (a, b) => a[0] - b[0] || a[1] - b[1],\n  );\n  const resultados = [];\n  let alta = viajes.length;\n  while (cola.tamano() && cola.ver()[0] <= hasta) {\n    const [minuto, , i, parada] = cola.extraer();\n    const [id, , , duraciones] = viajes[i];\n    resultados.push([minuto, id, parada]);\n    if (parada < duraciones.length) {\n      const proximo = minuto + duraciones[parada];\n      cola.agregar([proximo, alta++, i, parada + 1]);\n    }\n  }\n  return resultados;\n}\n\nfunction servicioTesla(estaciones, consulta, viajes, desde, hasta) {\n  const { respuestas } = catalogoTesla(estaciones, [[\"exacta\", consulta]], 1);\n  const codigos = respuestas[0].codigos;\n  const origenes = new Set(codigos);\n  const filtrados = viajes.filter(([, origen]) => origenes.has(origen));\n  const horario = agendaInicial(filtrados);\n  const posicion = limiteHorario(\n    horario.map((registro) => registro[0]),\n    desde,\n  );\n  return {\n    codigos,\n    horario,\n    proxima: horario[posicion] ?? null,\n    eventos: simularLlegadas(filtrados, hasta),\n  };\n}\n\nfunction crearTrie(registros) {\n  const raiz = { hijos: new Map(), registros: [] };\n  for (const [codigo, nombre] of registros) {\n    const clave = canonizarNombre(nombre);\n    let nodo = raiz;\n    for (let i = 0; i < clave.length; i++) {\n      const unidad = clave[i];\n      if (!nodo.hijos.has(unidad))\n        nodo.hijos.set(unidad, { hijos: new Map(), registros: [] });\n      nodo = nodo.hijos.get(unidad);\n    }\n    nodo.registros.push([codigo, nombre]);\n  }\n  return raiz;\n}\n\nfunction buscarPrefijo(raiz, clave) {\n  let nodo = raiz;\n  for (let i = 0; i < clave.length; i++) {\n    nodo = nodo.hijos.get(clave[i]);\n    if (!nodo) return null;\n  }\n  return nodo;\n}\n\nfunction sugerenciasTrie(raiz, texto, limite) {\n  const inicio = buscarPrefijo(raiz, canonizarNombre(texto));\n  if (inicio === null || limite === 0) return [];\n  const salida = [];\n  function visitar(nodo) {\n    for (const registro of nodo.registros) {\n      salida.push(registro);\n      if (salida.length === limite) return;\n    }\n    for (const unidad of Array.from(nodo.hijos.keys()).sort()) {\n      visitar(nodo.hijos.get(unidad));\n      if (salida.length === limite) return;\n    }\n  }\n  visitar(inicio);\n  return salida;\n}\n\nfunction crearUnionFind(cantidad) {\n  const padres = Array.from({ length: cantidad }, (_, i) => i);\n  const rangos = Array(cantidad).fill(0);\n  let grupos = cantidad;\n  function representante(i) {\n    let raiz = i;\n    while (padres[raiz] !== raiz) raiz = padres[raiz];\n    while (padres[i] !== i) {\n      const anterior = padres[i];\n      padres[i] = raiz;\n      i = anterior;\n    }\n    return raiz;\n  }\n  return {\n    representante,\n    grupos: () => grupos,\n    conectar(a, b) {\n      let x = representante(a);\n      let y = representante(b);\n      if (x === y) return false;\n      if (rangos[x] < rangos[y]) [x, y] = [y, x];\n      padres[y] = x;\n      if (rangos[x] === rangos[y]) rangos[x]++;\n      grupos--;\n      return true;\n    },\n    conexiones: () => padres.slice(),\n  };\n}\n\nfunction combinarSegmentos(a, b) {\n  if (a.minimo === null) return b;\n  if (b.minimo === null) return a;\n  return { suma: a.suma + b.suma, minimo: Math.min(a.minimo, b.minimo) };\n}\n\nfunction crearSegmentos(datos, inicio = 0, fin = datos.length) {\n  if (inicio === fin) return null;\n  if (fin - inicio === 1) {\n    return {\n      inicio,\n      fin,\n      suma: datos[inicio],\n      minimo: datos[inicio],\n      pendiente: 0,\n      izq: null,\n      der: null,\n    };\n  }\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const izq = crearSegmentos(datos, inicio, medio);\n  const der = crearSegmentos(datos, medio, fin);\n  return {\n    inicio,\n    fin,\n    ...combinarSegmentos(izq, der),\n    pendiente: 0,\n    izq,\n    der,\n  };\n}\n\nfunction aplicarSegmento(nodo, delta) {\n  nodo.suma += (nodo.fin - nodo.inicio) * delta;\n  nodo.minimo += delta;\n  nodo.pendiente += delta;\n}\n\nfunction propagarSegmento(nodo) {\n  if (nodo.izq === null || nodo.pendiente === 0) return;\n  aplicarSegmento(nodo.izq, nodo.pendiente);\n  aplicarSegmento(nodo.der, nodo.pendiente);\n  nodo.pendiente = 0;\n}\n\nfunction sumarSegmento(nodo, inicio, fin, delta) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return;\n  if (inicio <= nodo.inicio && nodo.fin <= fin) {\n    aplicarSegmento(nodo, delta);\n    return;\n  }\n  propagarSegmento(nodo);\n  sumarSegmento(nodo.izq, inicio, fin, delta);\n  sumarSegmento(nodo.der, inicio, fin, delta);\n  const datos = combinarSegmentos(nodo.izq, nodo.der);\n  nodo.suma = datos.suma;\n  nodo.minimo = datos.minimo;\n}\n\nfunction leerSegmento(nodo, inicio, fin) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return { suma: 0, minimo: null };\n  if (inicio <= nodo.inicio && nodo.fin <= fin)\n    return { suma: nodo.suma, minimo: nodo.minimo };\n  propagarSegmento(nodo);\n  return combinarSegmentos(\n    leerSegmento(nodo.izq, inicio, fin),\n    leerSegmento(nodo.der, inicio, fin),\n  );\n}\n\nfunction prepararSegmentos(datos) {\n  const raiz = crearSegmentos(datos);\n  return {\n    sumar: (inicio, fin, delta) => sumarSegmento(raiz, inicio, fin, delta),\n    medir: (inicio, fin) => leerSegmento(raiz, inicio, fin),\n  };\n}\n\nfunction indiceDeTelemetria(lecturas) {\n  return new Map(\n    lecturas.map(([codigo, datos]) => [codigo, prepararSegmentos(datos)]),\n  );\n}\n\nfunction consultarTablero(nombres, conteos, prefijo, inicio, fin, limite) {\n  return sugerenciasTrie(nombres, prefijo, limite).map(([codigo, nombre]) => ({\n    codigo,\n    nombre,\n    medicion: conteos.get(codigo)?.medir(inicio, fin) ?? null,\n  }));\n}\n\nfunction tableroTesla(estaciones, lecturas, operaciones) {\n  const nombres = crearTrie(estaciones);\n  const conteos = indiceDeTelemetria(lecturas);\n  const respuestas = [];\n  for (const [tipo, clave, inicio, fin, valor] of operaciones) {\n    if (tipo === \"ajustar\") conteos.get(clave)?.sumar(inicio, fin, valor);\n    else\n      respuestas.push(\n        consultarTablero(nombres, conteos, clave, inicio, fin, valor),\n      );\n  }\n  return respuestas;\n}\n\nfunction listaVecinos(vertices, aristas, dirigida) {\n  const vecinos = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b] of aristas) {\n    vecinos.get(a).push(b);\n    if (!dirigida) vecinos.get(b).push(a);\n  }\n  return Array.from(vecinos);\n}\n\nfunction matrizVecinos(vertices, aristas, dirigida) {\n  const indices = new Map(vertices.map((v, i) => [v, i]));\n  const matriz = vertices.map(() => vertices.map(() => 0));\n  for (const [a, b] of aristas) {\n    matriz[indices.get(a)][indices.get(b)] = 1;\n    if (!dirigida) matriz[indices.get(b)][indices.get(a)] = 1;\n  }\n  return matriz;\n}\n\nfunction planoDeRed(vertices, aristas, dirigida) {\n  return {\n    lista: listaVecinos(vertices, aristas, dirigida),\n    matriz: matrizVecinos(vertices, aristas, dirigida),\n  };\n}\n\nfunction erroresDeRed(vertices, tramos) {\n  const vistos = new Set(),\n    errores = [];\n  vertices.forEach((v, i) => {\n    if (typeof v !== \"string\" || v.trim() === \"\" || vistos.has(v))\n      errores.push(\"vertice:\" + i);\n    else vistos.add(v);\n  });\n  tramos.forEach((t, i) => {\n    if (\n      !Array.isArray(t) ||\n      t.length !== 3 ||\n      !vistos.has(t[0]) ||\n      !vistos.has(t[1]) ||\n      !Number.isSafeInteger(t[2]) ||\n      t[2] < 0 ||\n      t[2] > 1000000\n    )\n      errores.push(\"tramo:\" + i);\n  });\n  return errores;\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\nfunction listarTramos(vertices, tramos) {\n  return Array.from(crearGrafo(vertices, tramos));\n}\n\nfunction importarRed(vertices, tramos) {\n  const errores = erroresDeRed(vertices, tramos);\n  return {\n    errores,\n    red: errores.length ? null : listarTramos(vertices, tramos),\n  };\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\nfunction contarParadas(vertices, tramos, origen) {\n  return Array.from(\n    buscarAnchura(crearGrafo(vertices, tramos), origen).distancia,\n  );\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\nfunction buscarRutaEnParadas(vertices, tramos, origen, destino) {\n  return rutaEnParadas(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction guiaDeParadas(vertices, tramos, origen, destino) {\n  const ruta = buscarRutaEnParadas(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, intermedias: Math.max(0, ruta.paradas - 1) } : null;\n}\n\nfunction buscarProfundidad(grafo) {\n  const estado = new Map(),\n    entrada = [],\n    salida = [],\n    grupos = [];\n  let ciclo = false;\n  for (const inicio of grafo.keys()) {\n    if (estado.has(inicio)) continue;\n    const grupo = [inicio],\n      pila = [[inicio, 0]];\n    entrada.push(inicio);\n    estado.set(inicio, 1);\n    while (pila.length) {\n      const marco = pila.at(-1);\n      const [u, i] = marco,\n        vecinos = grafo.get(u);\n      if (i === vecinos.length) {\n        estado.set(u, 2);\n        salida.push(u);\n        pila.pop();\n        continue;\n      }\n      marco[1]++;\n      const [w] = vecinos[i];\n      if (estado.get(w) === 1) ciclo = true;\n      if (estado.has(w)) continue;\n      estado.set(w, 1);\n      entrada.push(w);\n      grupo.push(w);\n      pila.push([w, 0]);\n    }\n    grupos.push(grupo);\n  }\n  return { entrada, salida, grupos, ciclo };\n}\nfunction trazarDirigida(vertices, tramos) {\n  const { entrada, salida, ciclo } = buscarProfundidad(\n    crearGrafo(vertices, tramos),\n  );\n  return { entrada, salida, ciclo };\n}\n\nfunction agruparSinDireccion(vertices, tramos) {\n  return buscarProfundidad(crearGrafo(vertices, tramos, false)).grupos;\n}\n\nfunction reporteDeRecorridos(vertices, tramos) {\n  const { ciclo } = trazarDirigida(vertices, tramos);\n  return { ciclo, componentes: agruparSinDireccion(vertices, tramos) };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction programaDeObras(vertices, aristas) {\n  const resultado = ordenarObras(vertices, aristas);\n  return { ...resultado, completo: resultado.bloqueadas.length === 0 };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\nfunction probarRelajacion(distancias, origen, destino, peso) {\n  const distancia = new Map(distancias),\n    anterior = new Map();\n  const mejoro = relajarCamino(distancia, anterior, origen, destino, peso);\n  return {\n    mejoro,\n    distancia: distancia.get(destino) ?? null,\n    anterior: anterior.get(destino) ?? null,\n  };\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\nfunction rutaRapida(vertices, tramos, origen, destino) {\n  return rutaConPrioridad(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction itinerarioRapido(vertices, tramos, origen, destino) {\n  const ruta = rutaRapida(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, conexiones: ruta.camino.length - 1 } : null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction compararBusquedas(vertices, tramos, origen, destino, cotas) {\n  const normal = rutaRapida(vertices, tramos, origen, destino);\n  const { ruta } = rutaGuiada(vertices, tramos, origen, destino, cotas);\n  return {\n    costo: ruta?.costo ?? null,\n    diferencia: ruta && normal ? normal.visitados - ruta.visitados : null,\n  };\n}\n\nfunction matrizDeCostos(vertices,tramos) {\n  // Resuelve el contrato de este paso.\n}\n",
+      "solution": "function crearDoble() {\n  const raiz = {};\n  raiz.siguiente = raiz;\n  raiz.anterior = raiz;\n  return raiz;\n}\n\nfunction ponerAntes(destino, valor) {\n  const nodo = { valor, anterior: destino.anterior, siguiente: destino };\n  nodo.anterior.siguiente = nodo;\n  destino.anterior = nodo;\n  return nodo;\n}\n\nfunction sacarDoble(nodo) {\n  nodo.anterior.siguiente = nodo.siguiente;\n  nodo.siguiente.anterior = nodo.anterior;\n}\n\nfunction crearLRU(capacidad) {\n  const raiz = crearDoble();\n  const indice = new Map();\n  function promover(nodo) {\n    sacarDoble(nodo);\n    indice.set(nodo.valor.clave, ponerAntes(raiz, nodo.valor));\n  }\n  return {\n    leer(clave) {\n      const nodo = indice.get(clave);\n      if (!nodo) return { acierto: false, valor: null };\n      promover(nodo);\n      return { acierto: true, valor: nodo.valor.valor };\n    },\n    guardar(clave, valor) {\n      if (capacidad === 0) return;\n      const nodo = indice.get(clave);\n      if (nodo) {\n        nodo.valor.valor = valor;\n        promover(nodo);\n        return;\n      }\n      if (indice.size === capacidad) {\n        const expulsado = raiz.siguiente;\n        sacarDoble(expulsado);\n        indice.delete(expulsado.valor.clave);\n      }\n      indice.set(clave, ponerAntes(raiz, { clave, valor }));\n    },\n    orden() {\n      const claves = [];\n      for (let nodo = raiz.siguiente; nodo !== raiz; nodo = nodo.siguiente)\n        claves.push(nodo.valor.clave);\n      return claves;\n    },\n  };\n}\n\nfunction tablaPrefijos(patron) {\n  const pi = Array(patron.length).fill(0);\n  let largo = 0;\n  for (let i = 1; i < patron.length; i++) {\n    while (largo && patron[i] !== patron[largo]) largo = pi[largo - 1];\n    if (patron[i] === patron[largo]) largo++;\n    pi[i] = largo;\n  }\n  return pi;\n}\n\nfunction buscarKMP(texto, patron) {\n  if (!patron.length)\n    return Array.from({ length: texto.length + 1 }, (_, i) => i);\n  const pi = tablaPrefijos(patron);\n  const indices = [];\n  let largo = 0;\n  for (let i = 0; i < texto.length; i++) {\n    while (largo && texto[i] !== patron[largo]) largo = pi[largo - 1];\n    if (texto[i] === patron[largo]) largo++;\n    if (largo === patron.length) {\n      indices.push(i - patron.length + 1);\n      largo = pi[largo - 1];\n    }\n  }\n  return indices;\n}\n\nfunction canonizarNombre(texto) {\n  return texto.trim().toLowerCase().normalize(\"NFC\");\n}\n\nfunction indiceDeNombres(estaciones) {\n  const porNombre = new Map();\n  for (const [codigo, nombre] of estaciones) {\n    const clave = canonizarNombre(nombre);\n    if (!porNombre.has(clave)) porNombre.set(clave, []);\n    porNombre.get(clave).push(codigo);\n  }\n  return porNombre;\n}\n\nfunction catalogoTesla(estaciones, acciones, capacidad) {\n  const nombres = indiceDeNombres(estaciones);\n  const cache = crearLRU(capacidad);\n  const historia = [];\n  const respuestas = [];\n  for (const [modo, consulta] of acciones) {\n    if (modo === \"deshacer\") {\n      respuestas.push(historia.pop() ?? null);\n      continue;\n    }\n    const clave = canonizarNombre(consulta);\n    const claveCache = JSON.stringify([modo, clave]);\n    const previa = cache.leer(claveCache);\n    let codigos = previa.valor;\n    if (!previa.acierto) {\n      if (clave === \"\") codigos = [];\n      else if (modo === \"exacta\") codigos = nombres.get(clave) ?? [];\n      else {\n        const aceptados = new Set();\n        for (const nombre of nombres.keys()) {\n          if (buscarKMP(nombre, clave).length) aceptados.add(nombre);\n        }\n        codigos = estaciones\n          .filter(([, nombre]) => aceptados.has(canonizarNombre(nombre)))\n          .map(([codigo]) => codigo);\n      }\n      cache.guardar(claveCache, codigos);\n    }\n    historia.push({ modo, clave, codigos });\n    respuestas.push({ acierto: previa.acierto, codigos });\n  }\n  return { respuestas, historia };\n}\n\nfunction limiteHorario(datos, hora, despues = false) {\n  let inicio = 0;\n  let fin = datos.length;\n  while (inicio < fin) {\n    const medio = inicio + Math.floor((fin - inicio) / 2);\n    const minuto = datos[medio];\n    if (minuto < hora || (despues && minuto === hora)) inicio = medio + 1;\n    else fin = medio;\n  }\n  return inicio;\n}\n\nfunction mezclarHorarios(a, b) {\n  const salida = [];\n  let i = 0;\n  let j = 0;\n  while (i < a.length && j < b.length) {\n    if (a[i][0] <= b[j][0]) salida.push(a[i++]);\n    else salida.push(b[j++]);\n  }\n  for (; i < a.length; i++) salida.push(a[i]);\n  for (; j < b.length; j++) salida.push(b[j]);\n  return salida;\n}\n\nfunction ordenarMezcla(registros) {\n  if (registros.length < 2) return registros.slice();\n  const medio = Math.floor(registros.length / 2);\n  const izquierda = ordenarMezcla(registros.slice(0, medio));\n  const derecha = ordenarMezcla(registros.slice(medio));\n  return mezclarHorarios(izquierda, derecha);\n}\n\nfunction bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction agendaInicial(viajes) {\n  return ordenarMezcla(viajes.map(([id, origen, salida]) => [salida, id]));\n}\n\nfunction simularLlegadas(viajes, hasta) {\n  const eventos = viajes.map((viaje, i) => [viaje[2], i, i, 0]);\n  const cola = crearColaPrioridad(\n    eventos,\n    (a, b) => a[0] - b[0] || a[1] - b[1],\n  );\n  const resultados = [];\n  let alta = viajes.length;\n  while (cola.tamano() && cola.ver()[0] <= hasta) {\n    const [minuto, , i, parada] = cola.extraer();\n    const [id, , , duraciones] = viajes[i];\n    resultados.push([minuto, id, parada]);\n    if (parada < duraciones.length) {\n      const proximo = minuto + duraciones[parada];\n      cola.agregar([proximo, alta++, i, parada + 1]);\n    }\n  }\n  return resultados;\n}\n\nfunction servicioTesla(estaciones, consulta, viajes, desde, hasta) {\n  const { respuestas } = catalogoTesla(estaciones, [[\"exacta\", consulta]], 1);\n  const codigos = respuestas[0].codigos;\n  const origenes = new Set(codigos);\n  const filtrados = viajes.filter(([, origen]) => origenes.has(origen));\n  const horario = agendaInicial(filtrados);\n  const posicion = limiteHorario(\n    horario.map((registro) => registro[0]),\n    desde,\n  );\n  return {\n    codigos,\n    horario,\n    proxima: horario[posicion] ?? null,\n    eventos: simularLlegadas(filtrados, hasta),\n  };\n}\n\nfunction crearTrie(registros) {\n  const raiz = { hijos: new Map(), registros: [] };\n  for (const [codigo, nombre] of registros) {\n    const clave = canonizarNombre(nombre);\n    let nodo = raiz;\n    for (let i = 0; i < clave.length; i++) {\n      const unidad = clave[i];\n      if (!nodo.hijos.has(unidad))\n        nodo.hijos.set(unidad, { hijos: new Map(), registros: [] });\n      nodo = nodo.hijos.get(unidad);\n    }\n    nodo.registros.push([codigo, nombre]);\n  }\n  return raiz;\n}\n\nfunction buscarPrefijo(raiz, clave) {\n  let nodo = raiz;\n  for (let i = 0; i < clave.length; i++) {\n    nodo = nodo.hijos.get(clave[i]);\n    if (!nodo) return null;\n  }\n  return nodo;\n}\n\nfunction sugerenciasTrie(raiz, texto, limite) {\n  const inicio = buscarPrefijo(raiz, canonizarNombre(texto));\n  if (inicio === null || limite === 0) return [];\n  const salida = [];\n  function visitar(nodo) {\n    for (const registro of nodo.registros) {\n      salida.push(registro);\n      if (salida.length === limite) return;\n    }\n    for (const unidad of Array.from(nodo.hijos.keys()).sort()) {\n      visitar(nodo.hijos.get(unidad));\n      if (salida.length === limite) return;\n    }\n  }\n  visitar(inicio);\n  return salida;\n}\n\nfunction crearUnionFind(cantidad) {\n  const padres = Array.from({ length: cantidad }, (_, i) => i);\n  const rangos = Array(cantidad).fill(0);\n  let grupos = cantidad;\n  function representante(i) {\n    let raiz = i;\n    while (padres[raiz] !== raiz) raiz = padres[raiz];\n    while (padres[i] !== i) {\n      const anterior = padres[i];\n      padres[i] = raiz;\n      i = anterior;\n    }\n    return raiz;\n  }\n  return {\n    representante,\n    grupos: () => grupos,\n    conectar(a, b) {\n      let x = representante(a);\n      let y = representante(b);\n      if (x === y) return false;\n      if (rangos[x] < rangos[y]) [x, y] = [y, x];\n      padres[y] = x;\n      if (rangos[x] === rangos[y]) rangos[x]++;\n      grupos--;\n      return true;\n    },\n    conexiones: () => padres.slice(),\n  };\n}\n\nfunction combinarSegmentos(a, b) {\n  if (a.minimo === null) return b;\n  if (b.minimo === null) return a;\n  return { suma: a.suma + b.suma, minimo: Math.min(a.minimo, b.minimo) };\n}\n\nfunction crearSegmentos(datos, inicio = 0, fin = datos.length) {\n  if (inicio === fin) return null;\n  if (fin - inicio === 1) {\n    return {\n      inicio,\n      fin,\n      suma: datos[inicio],\n      minimo: datos[inicio],\n      pendiente: 0,\n      izq: null,\n      der: null,\n    };\n  }\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const izq = crearSegmentos(datos, inicio, medio);\n  const der = crearSegmentos(datos, medio, fin);\n  return {\n    inicio,\n    fin,\n    ...combinarSegmentos(izq, der),\n    pendiente: 0,\n    izq,\n    der,\n  };\n}\n\nfunction aplicarSegmento(nodo, delta) {\n  nodo.suma += (nodo.fin - nodo.inicio) * delta;\n  nodo.minimo += delta;\n  nodo.pendiente += delta;\n}\n\nfunction propagarSegmento(nodo) {\n  if (nodo.izq === null || nodo.pendiente === 0) return;\n  aplicarSegmento(nodo.izq, nodo.pendiente);\n  aplicarSegmento(nodo.der, nodo.pendiente);\n  nodo.pendiente = 0;\n}\n\nfunction sumarSegmento(nodo, inicio, fin, delta) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return;\n  if (inicio <= nodo.inicio && nodo.fin <= fin) {\n    aplicarSegmento(nodo, delta);\n    return;\n  }\n  propagarSegmento(nodo);\n  sumarSegmento(nodo.izq, inicio, fin, delta);\n  sumarSegmento(nodo.der, inicio, fin, delta);\n  const datos = combinarSegmentos(nodo.izq, nodo.der);\n  nodo.suma = datos.suma;\n  nodo.minimo = datos.minimo;\n}\n\nfunction leerSegmento(nodo, inicio, fin) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return { suma: 0, minimo: null };\n  if (inicio <= nodo.inicio && nodo.fin <= fin)\n    return { suma: nodo.suma, minimo: nodo.minimo };\n  propagarSegmento(nodo);\n  return combinarSegmentos(\n    leerSegmento(nodo.izq, inicio, fin),\n    leerSegmento(nodo.der, inicio, fin),\n  );\n}\n\nfunction prepararSegmentos(datos) {\n  const raiz = crearSegmentos(datos);\n  return {\n    sumar: (inicio, fin, delta) => sumarSegmento(raiz, inicio, fin, delta),\n    medir: (inicio, fin) => leerSegmento(raiz, inicio, fin),\n  };\n}\n\nfunction indiceDeTelemetria(lecturas) {\n  return new Map(\n    lecturas.map(([codigo, datos]) => [codigo, prepararSegmentos(datos)]),\n  );\n}\n\nfunction consultarTablero(nombres, conteos, prefijo, inicio, fin, limite) {\n  return sugerenciasTrie(nombres, prefijo, limite).map(([codigo, nombre]) => ({\n    codigo,\n    nombre,\n    medicion: conteos.get(codigo)?.medir(inicio, fin) ?? null,\n  }));\n}\n\nfunction tableroTesla(estaciones, lecturas, operaciones) {\n  const nombres = crearTrie(estaciones);\n  const conteos = indiceDeTelemetria(lecturas);\n  const respuestas = [];\n  for (const [tipo, clave, inicio, fin, valor] of operaciones) {\n    if (tipo === \"ajustar\") conteos.get(clave)?.sumar(inicio, fin, valor);\n    else\n      respuestas.push(\n        consultarTablero(nombres, conteos, clave, inicio, fin, valor),\n      );\n  }\n  return respuestas;\n}\n\nfunction listaVecinos(vertices, aristas, dirigida) {\n  const vecinos = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b] of aristas) {\n    vecinos.get(a).push(b);\n    if (!dirigida) vecinos.get(b).push(a);\n  }\n  return Array.from(vecinos);\n}\n\nfunction matrizVecinos(vertices, aristas, dirigida) {\n  const indices = new Map(vertices.map((v, i) => [v, i]));\n  const matriz = vertices.map(() => vertices.map(() => 0));\n  for (const [a, b] of aristas) {\n    matriz[indices.get(a)][indices.get(b)] = 1;\n    if (!dirigida) matriz[indices.get(b)][indices.get(a)] = 1;\n  }\n  return matriz;\n}\n\nfunction planoDeRed(vertices, aristas, dirigida) {\n  return {\n    lista: listaVecinos(vertices, aristas, dirigida),\n    matriz: matrizVecinos(vertices, aristas, dirigida),\n  };\n}\n\nfunction erroresDeRed(vertices, tramos) {\n  const vistos = new Set(),\n    errores = [];\n  vertices.forEach((v, i) => {\n    if (typeof v !== \"string\" || v.trim() === \"\" || vistos.has(v))\n      errores.push(\"vertice:\" + i);\n    else vistos.add(v);\n  });\n  tramos.forEach((t, i) => {\n    if (\n      !Array.isArray(t) ||\n      t.length !== 3 ||\n      !vistos.has(t[0]) ||\n      !vistos.has(t[1]) ||\n      !Number.isSafeInteger(t[2]) ||\n      t[2] < 0 ||\n      t[2] > 1000000\n    )\n      errores.push(\"tramo:\" + i);\n  });\n  return errores;\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\nfunction listarTramos(vertices, tramos) {\n  return Array.from(crearGrafo(vertices, tramos));\n}\n\nfunction importarRed(vertices, tramos) {\n  const errores = erroresDeRed(vertices, tramos);\n  return {\n    errores,\n    red: errores.length ? null : listarTramos(vertices, tramos),\n  };\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\nfunction contarParadas(vertices, tramos, origen) {\n  return Array.from(\n    buscarAnchura(crearGrafo(vertices, tramos), origen).distancia,\n  );\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\nfunction buscarRutaEnParadas(vertices, tramos, origen, destino) {\n  return rutaEnParadas(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction guiaDeParadas(vertices, tramos, origen, destino) {\n  const ruta = buscarRutaEnParadas(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, intermedias: Math.max(0, ruta.paradas - 1) } : null;\n}\n\nfunction buscarProfundidad(grafo) {\n  const estado = new Map(),\n    entrada = [],\n    salida = [],\n    grupos = [];\n  let ciclo = false;\n  for (const inicio of grafo.keys()) {\n    if (estado.has(inicio)) continue;\n    const grupo = [inicio],\n      pila = [[inicio, 0]];\n    entrada.push(inicio);\n    estado.set(inicio, 1);\n    while (pila.length) {\n      const marco = pila.at(-1);\n      const [u, i] = marco,\n        vecinos = grafo.get(u);\n      if (i === vecinos.length) {\n        estado.set(u, 2);\n        salida.push(u);\n        pila.pop();\n        continue;\n      }\n      marco[1]++;\n      const [w] = vecinos[i];\n      if (estado.get(w) === 1) ciclo = true;\n      if (estado.has(w)) continue;\n      estado.set(w, 1);\n      entrada.push(w);\n      grupo.push(w);\n      pila.push([w, 0]);\n    }\n    grupos.push(grupo);\n  }\n  return { entrada, salida, grupos, ciclo };\n}\nfunction trazarDirigida(vertices, tramos) {\n  const { entrada, salida, ciclo } = buscarProfundidad(\n    crearGrafo(vertices, tramos),\n  );\n  return { entrada, salida, ciclo };\n}\n\nfunction agruparSinDireccion(vertices, tramos) {\n  return buscarProfundidad(crearGrafo(vertices, tramos, false)).grupos;\n}\n\nfunction reporteDeRecorridos(vertices, tramos) {\n  const { ciclo } = trazarDirigida(vertices, tramos);\n  return { ciclo, componentes: agruparSinDireccion(vertices, tramos) };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction programaDeObras(vertices, aristas) {\n  const resultado = ordenarObras(vertices, aristas);\n  return { ...resultado, completo: resultado.bloqueadas.length === 0 };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\nfunction probarRelajacion(distancias, origen, destino, peso) {\n  const distancia = new Map(distancias),\n    anterior = new Map();\n  const mejoro = relajarCamino(distancia, anterior, origen, destino, peso);\n  return {\n    mejoro,\n    distancia: distancia.get(destino) ?? null,\n    anterior: anterior.get(destino) ?? null,\n  };\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\nfunction rutaRapida(vertices, tramos, origen, destino) {\n  return rutaConPrioridad(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction itinerarioRapido(vertices, tramos, origen, destino) {\n  const ruta = rutaRapida(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, conexiones: ruta.camino.length - 1 } : null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction compararBusquedas(vertices, tramos, origen, destino, cotas) {\n  const normal = rutaRapida(vertices, tramos, origen, destino);\n  const { ruta } = rutaGuiada(vertices, tramos, origen, destino, cotas);\n  return {\n    costo: ruta?.costo ?? null,\n    diferencia: ruta && normal ? normal.visitados - ruta.visitados : null,\n  };\n}\n\nfunction matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  const costos = vertices.map((_, i) =>\n    vertices.map((_, j) => (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\n",
+      "entrypoint": "matrizDeCostos",
+      "cases": [
+        {
+          "name": "Red dispersa",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "C",
+                8
+              ],
+              [
+                "A",
+                "B",
+                4
+              ],
+              [
+                "A",
+                "B",
+                0
+              ],
+              [
+                "B",
+                "C",
+                3
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              0,
+              8,
+              null
+            ],
+            [
+              null,
+              0,
+              3,
+              null
+            ],
+            [
+              null,
+              null,
+              0,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              0
+            ]
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Tramo propio positivo",
+          "args": [
+            [
+              "A"
+            ],
+            [
+              [
+                "A",
+                "A",
+                9
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0
+            ]
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Conserva la entrega anterior",
+          "args": [
+            [
+              "A",
+              "X",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "X",
+                1
+              ],
+              [
+                "A",
+                "B",
+                2
+              ],
+              [
+                "B",
+                "C",
+                2
+              ],
+              [
+                "C",
+                "D",
+                2
+              ],
+              [
+                "A",
+                "D",
+                9
+              ]
+            ],
+            "A",
+            "D",
+            [
+              [
+                "A",
+                6
+              ],
+              [
+                "X",
+                8
+              ],
+              [
+                "B",
+                4
+              ],
+              [
+                "C",
+                2
+              ],
+              [
+                "D",
+                0
+              ]
+            ]
+          ],
+          "expected": {
+            "costo": 6,
+            "diferencia": 1
+          },
+          "preserveArgs": true,
+          "entrypoint": "compararBusquedas"
+        }
+      ],
+      "explanation": "Math.min conserva el tramo paralelo más barato. Usa null fuera de la diagonal si aún no conoces un coste.",
+      "hint": "Da una fila a cada origen.",
+      "hints": [
+        "Da una fila a cada origen.",
+        "No dejes que un peso posterior reemplace uno más bajo."
+      ],
+      "retryFeedback": "No dejes que un peso posterior reemplace uno más bajo.",
+      "learningStep": {
+        "project": "tesla-metro",
+        "phase": "implementar",
+        "label": "Implementar",
+        "input": "Recupera la entrega aprobada de la lección anterior.",
+        "output": "Una entrega comprobada de matrizDeCostos.",
+        "reflection": "Calcula la mejora intermedia en B.",
+        "requires": [
+          "entender-modelo"
+        ],
+        "from": "algoritmia/gr-astar/integrar-tesla"
+      }
+    },
+    {
+      "id": "reescribir-operacion",
+      "type": "javascript",
+      "concept": "algoritmia.gr-floyd.vertices-intermedios",
+      "prompt": "Actualiza cada celda probando cada estación como escala; no sumes celdas ausentes.",
+      "starter": "function crearDoble() {\n  const raiz = {};\n  raiz.siguiente = raiz;\n  raiz.anterior = raiz;\n  return raiz;\n}\n\nfunction ponerAntes(destino, valor) {\n  const nodo = { valor, anterior: destino.anterior, siguiente: destino };\n  nodo.anterior.siguiente = nodo;\n  destino.anterior = nodo;\n  return nodo;\n}\n\nfunction sacarDoble(nodo) {\n  nodo.anterior.siguiente = nodo.siguiente;\n  nodo.siguiente.anterior = nodo.anterior;\n}\n\nfunction crearLRU(capacidad) {\n  const raiz = crearDoble();\n  const indice = new Map();\n  function promover(nodo) {\n    sacarDoble(nodo);\n    indice.set(nodo.valor.clave, ponerAntes(raiz, nodo.valor));\n  }\n  return {\n    leer(clave) {\n      const nodo = indice.get(clave);\n      if (!nodo) return { acierto: false, valor: null };\n      promover(nodo);\n      return { acierto: true, valor: nodo.valor.valor };\n    },\n    guardar(clave, valor) {\n      if (capacidad === 0) return;\n      const nodo = indice.get(clave);\n      if (nodo) {\n        nodo.valor.valor = valor;\n        promover(nodo);\n        return;\n      }\n      if (indice.size === capacidad) {\n        const expulsado = raiz.siguiente;\n        sacarDoble(expulsado);\n        indice.delete(expulsado.valor.clave);\n      }\n      indice.set(clave, ponerAntes(raiz, { clave, valor }));\n    },\n    orden() {\n      const claves = [];\n      for (let nodo = raiz.siguiente; nodo !== raiz; nodo = nodo.siguiente)\n        claves.push(nodo.valor.clave);\n      return claves;\n    },\n  };\n}\n\nfunction tablaPrefijos(patron) {\n  const pi = Array(patron.length).fill(0);\n  let largo = 0;\n  for (let i = 1; i < patron.length; i++) {\n    while (largo && patron[i] !== patron[largo]) largo = pi[largo - 1];\n    if (patron[i] === patron[largo]) largo++;\n    pi[i] = largo;\n  }\n  return pi;\n}\n\nfunction buscarKMP(texto, patron) {\n  if (!patron.length)\n    return Array.from({ length: texto.length + 1 }, (_, i) => i);\n  const pi = tablaPrefijos(patron);\n  const indices = [];\n  let largo = 0;\n  for (let i = 0; i < texto.length; i++) {\n    while (largo && texto[i] !== patron[largo]) largo = pi[largo - 1];\n    if (texto[i] === patron[largo]) largo++;\n    if (largo === patron.length) {\n      indices.push(i - patron.length + 1);\n      largo = pi[largo - 1];\n    }\n  }\n  return indices;\n}\n\nfunction canonizarNombre(texto) {\n  return texto.trim().toLowerCase().normalize(\"NFC\");\n}\n\nfunction indiceDeNombres(estaciones) {\n  const porNombre = new Map();\n  for (const [codigo, nombre] of estaciones) {\n    const clave = canonizarNombre(nombre);\n    if (!porNombre.has(clave)) porNombre.set(clave, []);\n    porNombre.get(clave).push(codigo);\n  }\n  return porNombre;\n}\n\nfunction catalogoTesla(estaciones, acciones, capacidad) {\n  const nombres = indiceDeNombres(estaciones);\n  const cache = crearLRU(capacidad);\n  const historia = [];\n  const respuestas = [];\n  for (const [modo, consulta] of acciones) {\n    if (modo === \"deshacer\") {\n      respuestas.push(historia.pop() ?? null);\n      continue;\n    }\n    const clave = canonizarNombre(consulta);\n    const claveCache = JSON.stringify([modo, clave]);\n    const previa = cache.leer(claveCache);\n    let codigos = previa.valor;\n    if (!previa.acierto) {\n      if (clave === \"\") codigos = [];\n      else if (modo === \"exacta\") codigos = nombres.get(clave) ?? [];\n      else {\n        const aceptados = new Set();\n        for (const nombre of nombres.keys()) {\n          if (buscarKMP(nombre, clave).length) aceptados.add(nombre);\n        }\n        codigos = estaciones\n          .filter(([, nombre]) => aceptados.has(canonizarNombre(nombre)))\n          .map(([codigo]) => codigo);\n      }\n      cache.guardar(claveCache, codigos);\n    }\n    historia.push({ modo, clave, codigos });\n    respuestas.push({ acierto: previa.acierto, codigos });\n  }\n  return { respuestas, historia };\n}\n\nfunction limiteHorario(datos, hora, despues = false) {\n  let inicio = 0;\n  let fin = datos.length;\n  while (inicio < fin) {\n    const medio = inicio + Math.floor((fin - inicio) / 2);\n    const minuto = datos[medio];\n    if (minuto < hora || (despues && minuto === hora)) inicio = medio + 1;\n    else fin = medio;\n  }\n  return inicio;\n}\n\nfunction mezclarHorarios(a, b) {\n  const salida = [];\n  let i = 0;\n  let j = 0;\n  while (i < a.length && j < b.length) {\n    if (a[i][0] <= b[j][0]) salida.push(a[i++]);\n    else salida.push(b[j++]);\n  }\n  for (; i < a.length; i++) salida.push(a[i]);\n  for (; j < b.length; j++) salida.push(b[j]);\n  return salida;\n}\n\nfunction ordenarMezcla(registros) {\n  if (registros.length < 2) return registros.slice();\n  const medio = Math.floor(registros.length / 2);\n  const izquierda = ordenarMezcla(registros.slice(0, medio));\n  const derecha = ordenarMezcla(registros.slice(medio));\n  return mezclarHorarios(izquierda, derecha);\n}\n\nfunction bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction agendaInicial(viajes) {\n  return ordenarMezcla(viajes.map(([id, origen, salida]) => [salida, id]));\n}\n\nfunction simularLlegadas(viajes, hasta) {\n  const eventos = viajes.map((viaje, i) => [viaje[2], i, i, 0]);\n  const cola = crearColaPrioridad(\n    eventos,\n    (a, b) => a[0] - b[0] || a[1] - b[1],\n  );\n  const resultados = [];\n  let alta = viajes.length;\n  while (cola.tamano() && cola.ver()[0] <= hasta) {\n    const [minuto, , i, parada] = cola.extraer();\n    const [id, , , duraciones] = viajes[i];\n    resultados.push([minuto, id, parada]);\n    if (parada < duraciones.length) {\n      const proximo = minuto + duraciones[parada];\n      cola.agregar([proximo, alta++, i, parada + 1]);\n    }\n  }\n  return resultados;\n}\n\nfunction servicioTesla(estaciones, consulta, viajes, desde, hasta) {\n  const { respuestas } = catalogoTesla(estaciones, [[\"exacta\", consulta]], 1);\n  const codigos = respuestas[0].codigos;\n  const origenes = new Set(codigos);\n  const filtrados = viajes.filter(([, origen]) => origenes.has(origen));\n  const horario = agendaInicial(filtrados);\n  const posicion = limiteHorario(\n    horario.map((registro) => registro[0]),\n    desde,\n  );\n  return {\n    codigos,\n    horario,\n    proxima: horario[posicion] ?? null,\n    eventos: simularLlegadas(filtrados, hasta),\n  };\n}\n\nfunction crearTrie(registros) {\n  const raiz = { hijos: new Map(), registros: [] };\n  for (const [codigo, nombre] of registros) {\n    const clave = canonizarNombre(nombre);\n    let nodo = raiz;\n    for (let i = 0; i < clave.length; i++) {\n      const unidad = clave[i];\n      if (!nodo.hijos.has(unidad))\n        nodo.hijos.set(unidad, { hijos: new Map(), registros: [] });\n      nodo = nodo.hijos.get(unidad);\n    }\n    nodo.registros.push([codigo, nombre]);\n  }\n  return raiz;\n}\n\nfunction buscarPrefijo(raiz, clave) {\n  let nodo = raiz;\n  for (let i = 0; i < clave.length; i++) {\n    nodo = nodo.hijos.get(clave[i]);\n    if (!nodo) return null;\n  }\n  return nodo;\n}\n\nfunction sugerenciasTrie(raiz, texto, limite) {\n  const inicio = buscarPrefijo(raiz, canonizarNombre(texto));\n  if (inicio === null || limite === 0) return [];\n  const salida = [];\n  function visitar(nodo) {\n    for (const registro of nodo.registros) {\n      salida.push(registro);\n      if (salida.length === limite) return;\n    }\n    for (const unidad of Array.from(nodo.hijos.keys()).sort()) {\n      visitar(nodo.hijos.get(unidad));\n      if (salida.length === limite) return;\n    }\n  }\n  visitar(inicio);\n  return salida;\n}\n\nfunction crearUnionFind(cantidad) {\n  const padres = Array.from({ length: cantidad }, (_, i) => i);\n  const rangos = Array(cantidad).fill(0);\n  let grupos = cantidad;\n  function representante(i) {\n    let raiz = i;\n    while (padres[raiz] !== raiz) raiz = padres[raiz];\n    while (padres[i] !== i) {\n      const anterior = padres[i];\n      padres[i] = raiz;\n      i = anterior;\n    }\n    return raiz;\n  }\n  return {\n    representante,\n    grupos: () => grupos,\n    conectar(a, b) {\n      let x = representante(a);\n      let y = representante(b);\n      if (x === y) return false;\n      if (rangos[x] < rangos[y]) [x, y] = [y, x];\n      padres[y] = x;\n      if (rangos[x] === rangos[y]) rangos[x]++;\n      grupos--;\n      return true;\n    },\n    conexiones: () => padres.slice(),\n  };\n}\n\nfunction combinarSegmentos(a, b) {\n  if (a.minimo === null) return b;\n  if (b.minimo === null) return a;\n  return { suma: a.suma + b.suma, minimo: Math.min(a.minimo, b.minimo) };\n}\n\nfunction crearSegmentos(datos, inicio = 0, fin = datos.length) {\n  if (inicio === fin) return null;\n  if (fin - inicio === 1) {\n    return {\n      inicio,\n      fin,\n      suma: datos[inicio],\n      minimo: datos[inicio],\n      pendiente: 0,\n      izq: null,\n      der: null,\n    };\n  }\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const izq = crearSegmentos(datos, inicio, medio);\n  const der = crearSegmentos(datos, medio, fin);\n  return {\n    inicio,\n    fin,\n    ...combinarSegmentos(izq, der),\n    pendiente: 0,\n    izq,\n    der,\n  };\n}\n\nfunction aplicarSegmento(nodo, delta) {\n  nodo.suma += (nodo.fin - nodo.inicio) * delta;\n  nodo.minimo += delta;\n  nodo.pendiente += delta;\n}\n\nfunction propagarSegmento(nodo) {\n  if (nodo.izq === null || nodo.pendiente === 0) return;\n  aplicarSegmento(nodo.izq, nodo.pendiente);\n  aplicarSegmento(nodo.der, nodo.pendiente);\n  nodo.pendiente = 0;\n}\n\nfunction sumarSegmento(nodo, inicio, fin, delta) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return;\n  if (inicio <= nodo.inicio && nodo.fin <= fin) {\n    aplicarSegmento(nodo, delta);\n    return;\n  }\n  propagarSegmento(nodo);\n  sumarSegmento(nodo.izq, inicio, fin, delta);\n  sumarSegmento(nodo.der, inicio, fin, delta);\n  const datos = combinarSegmentos(nodo.izq, nodo.der);\n  nodo.suma = datos.suma;\n  nodo.minimo = datos.minimo;\n}\n\nfunction leerSegmento(nodo, inicio, fin) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return { suma: 0, minimo: null };\n  if (inicio <= nodo.inicio && nodo.fin <= fin)\n    return { suma: nodo.suma, minimo: nodo.minimo };\n  propagarSegmento(nodo);\n  return combinarSegmentos(\n    leerSegmento(nodo.izq, inicio, fin),\n    leerSegmento(nodo.der, inicio, fin),\n  );\n}\n\nfunction prepararSegmentos(datos) {\n  const raiz = crearSegmentos(datos);\n  return {\n    sumar: (inicio, fin, delta) => sumarSegmento(raiz, inicio, fin, delta),\n    medir: (inicio, fin) => leerSegmento(raiz, inicio, fin),\n  };\n}\n\nfunction indiceDeTelemetria(lecturas) {\n  return new Map(\n    lecturas.map(([codigo, datos]) => [codigo, prepararSegmentos(datos)]),\n  );\n}\n\nfunction consultarTablero(nombres, conteos, prefijo, inicio, fin, limite) {\n  return sugerenciasTrie(nombres, prefijo, limite).map(([codigo, nombre]) => ({\n    codigo,\n    nombre,\n    medicion: conteos.get(codigo)?.medir(inicio, fin) ?? null,\n  }));\n}\n\nfunction tableroTesla(estaciones, lecturas, operaciones) {\n  const nombres = crearTrie(estaciones);\n  const conteos = indiceDeTelemetria(lecturas);\n  const respuestas = [];\n  for (const [tipo, clave, inicio, fin, valor] of operaciones) {\n    if (tipo === \"ajustar\") conteos.get(clave)?.sumar(inicio, fin, valor);\n    else\n      respuestas.push(\n        consultarTablero(nombres, conteos, clave, inicio, fin, valor),\n      );\n  }\n  return respuestas;\n}\n\nfunction listaVecinos(vertices, aristas, dirigida) {\n  const vecinos = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b] of aristas) {\n    vecinos.get(a).push(b);\n    if (!dirigida) vecinos.get(b).push(a);\n  }\n  return Array.from(vecinos);\n}\n\nfunction matrizVecinos(vertices, aristas, dirigida) {\n  const indices = new Map(vertices.map((v, i) => [v, i]));\n  const matriz = vertices.map(() => vertices.map(() => 0));\n  for (const [a, b] of aristas) {\n    matriz[indices.get(a)][indices.get(b)] = 1;\n    if (!dirigida) matriz[indices.get(b)][indices.get(a)] = 1;\n  }\n  return matriz;\n}\n\nfunction planoDeRed(vertices, aristas, dirigida) {\n  return {\n    lista: listaVecinos(vertices, aristas, dirigida),\n    matriz: matrizVecinos(vertices, aristas, dirigida),\n  };\n}\n\nfunction erroresDeRed(vertices, tramos) {\n  const vistos = new Set(),\n    errores = [];\n  vertices.forEach((v, i) => {\n    if (typeof v !== \"string\" || v.trim() === \"\" || vistos.has(v))\n      errores.push(\"vertice:\" + i);\n    else vistos.add(v);\n  });\n  tramos.forEach((t, i) => {\n    if (\n      !Array.isArray(t) ||\n      t.length !== 3 ||\n      !vistos.has(t[0]) ||\n      !vistos.has(t[1]) ||\n      !Number.isSafeInteger(t[2]) ||\n      t[2] < 0 ||\n      t[2] > 1000000\n    )\n      errores.push(\"tramo:\" + i);\n  });\n  return errores;\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\nfunction listarTramos(vertices, tramos) {\n  return Array.from(crearGrafo(vertices, tramos));\n}\n\nfunction importarRed(vertices, tramos) {\n  const errores = erroresDeRed(vertices, tramos);\n  return {\n    errores,\n    red: errores.length ? null : listarTramos(vertices, tramos),\n  };\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\nfunction contarParadas(vertices, tramos, origen) {\n  return Array.from(\n    buscarAnchura(crearGrafo(vertices, tramos), origen).distancia,\n  );\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\nfunction buscarRutaEnParadas(vertices, tramos, origen, destino) {\n  return rutaEnParadas(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction guiaDeParadas(vertices, tramos, origen, destino) {\n  const ruta = buscarRutaEnParadas(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, intermedias: Math.max(0, ruta.paradas - 1) } : null;\n}\n\nfunction buscarProfundidad(grafo) {\n  const estado = new Map(),\n    entrada = [],\n    salida = [],\n    grupos = [];\n  let ciclo = false;\n  for (const inicio of grafo.keys()) {\n    if (estado.has(inicio)) continue;\n    const grupo = [inicio],\n      pila = [[inicio, 0]];\n    entrada.push(inicio);\n    estado.set(inicio, 1);\n    while (pila.length) {\n      const marco = pila.at(-1);\n      const [u, i] = marco,\n        vecinos = grafo.get(u);\n      if (i === vecinos.length) {\n        estado.set(u, 2);\n        salida.push(u);\n        pila.pop();\n        continue;\n      }\n      marco[1]++;\n      const [w] = vecinos[i];\n      if (estado.get(w) === 1) ciclo = true;\n      if (estado.has(w)) continue;\n      estado.set(w, 1);\n      entrada.push(w);\n      grupo.push(w);\n      pila.push([w, 0]);\n    }\n    grupos.push(grupo);\n  }\n  return { entrada, salida, grupos, ciclo };\n}\nfunction trazarDirigida(vertices, tramos) {\n  const { entrada, salida, ciclo } = buscarProfundidad(\n    crearGrafo(vertices, tramos),\n  );\n  return { entrada, salida, ciclo };\n}\n\nfunction agruparSinDireccion(vertices, tramos) {\n  return buscarProfundidad(crearGrafo(vertices, tramos, false)).grupos;\n}\n\nfunction reporteDeRecorridos(vertices, tramos) {\n  const { ciclo } = trazarDirigida(vertices, tramos);\n  return { ciclo, componentes: agruparSinDireccion(vertices, tramos) };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction programaDeObras(vertices, aristas) {\n  const resultado = ordenarObras(vertices, aristas);\n  return { ...resultado, completo: resultado.bloqueadas.length === 0 };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\nfunction probarRelajacion(distancias, origen, destino, peso) {\n  const distancia = new Map(distancias),\n    anterior = new Map();\n  const mejoro = relajarCamino(distancia, anterior, origen, destino, peso);\n  return {\n    mejoro,\n    distancia: distancia.get(destino) ?? null,\n    anterior: anterior.get(destino) ?? null,\n  };\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\nfunction rutaRapida(vertices, tramos, origen, destino) {\n  return rutaConPrioridad(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction itinerarioRapido(vertices, tramos, origen, destino) {\n  const ruta = rutaRapida(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, conexiones: ruta.camino.length - 1 } : null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction compararBusquedas(vertices, tramos, origen, destino, cotas) {\n  const normal = rutaRapida(vertices, tramos, origen, destino);\n  const { ruta } = rutaGuiada(vertices, tramos, origen, destino, cotas);\n  return {\n    costo: ruta?.costo ?? null,\n    diferencia: ruta && normal ? normal.visitados - ruta.visitados : null,\n  };\n}\n\nfunction matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  const costos = vertices.map((_, i) =>\n    vertices.map((_, j) => (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\n\nfunction costosPorTodos(vertices,tramos) {\n  // Resuelve el contrato de este paso.\n}\n",
+      "solution": "function crearDoble() {\n  const raiz = {};\n  raiz.siguiente = raiz;\n  raiz.anterior = raiz;\n  return raiz;\n}\n\nfunction ponerAntes(destino, valor) {\n  const nodo = { valor, anterior: destino.anterior, siguiente: destino };\n  nodo.anterior.siguiente = nodo;\n  destino.anterior = nodo;\n  return nodo;\n}\n\nfunction sacarDoble(nodo) {\n  nodo.anterior.siguiente = nodo.siguiente;\n  nodo.siguiente.anterior = nodo.anterior;\n}\n\nfunction crearLRU(capacidad) {\n  const raiz = crearDoble();\n  const indice = new Map();\n  function promover(nodo) {\n    sacarDoble(nodo);\n    indice.set(nodo.valor.clave, ponerAntes(raiz, nodo.valor));\n  }\n  return {\n    leer(clave) {\n      const nodo = indice.get(clave);\n      if (!nodo) return { acierto: false, valor: null };\n      promover(nodo);\n      return { acierto: true, valor: nodo.valor.valor };\n    },\n    guardar(clave, valor) {\n      if (capacidad === 0) return;\n      const nodo = indice.get(clave);\n      if (nodo) {\n        nodo.valor.valor = valor;\n        promover(nodo);\n        return;\n      }\n      if (indice.size === capacidad) {\n        const expulsado = raiz.siguiente;\n        sacarDoble(expulsado);\n        indice.delete(expulsado.valor.clave);\n      }\n      indice.set(clave, ponerAntes(raiz, { clave, valor }));\n    },\n    orden() {\n      const claves = [];\n      for (let nodo = raiz.siguiente; nodo !== raiz; nodo = nodo.siguiente)\n        claves.push(nodo.valor.clave);\n      return claves;\n    },\n  };\n}\n\nfunction tablaPrefijos(patron) {\n  const pi = Array(patron.length).fill(0);\n  let largo = 0;\n  for (let i = 1; i < patron.length; i++) {\n    while (largo && patron[i] !== patron[largo]) largo = pi[largo - 1];\n    if (patron[i] === patron[largo]) largo++;\n    pi[i] = largo;\n  }\n  return pi;\n}\n\nfunction buscarKMP(texto, patron) {\n  if (!patron.length)\n    return Array.from({ length: texto.length + 1 }, (_, i) => i);\n  const pi = tablaPrefijos(patron);\n  const indices = [];\n  let largo = 0;\n  for (let i = 0; i < texto.length; i++) {\n    while (largo && texto[i] !== patron[largo]) largo = pi[largo - 1];\n    if (texto[i] === patron[largo]) largo++;\n    if (largo === patron.length) {\n      indices.push(i - patron.length + 1);\n      largo = pi[largo - 1];\n    }\n  }\n  return indices;\n}\n\nfunction canonizarNombre(texto) {\n  return texto.trim().toLowerCase().normalize(\"NFC\");\n}\n\nfunction indiceDeNombres(estaciones) {\n  const porNombre = new Map();\n  for (const [codigo, nombre] of estaciones) {\n    const clave = canonizarNombre(nombre);\n    if (!porNombre.has(clave)) porNombre.set(clave, []);\n    porNombre.get(clave).push(codigo);\n  }\n  return porNombre;\n}\n\nfunction catalogoTesla(estaciones, acciones, capacidad) {\n  const nombres = indiceDeNombres(estaciones);\n  const cache = crearLRU(capacidad);\n  const historia = [];\n  const respuestas = [];\n  for (const [modo, consulta] of acciones) {\n    if (modo === \"deshacer\") {\n      respuestas.push(historia.pop() ?? null);\n      continue;\n    }\n    const clave = canonizarNombre(consulta);\n    const claveCache = JSON.stringify([modo, clave]);\n    const previa = cache.leer(claveCache);\n    let codigos = previa.valor;\n    if (!previa.acierto) {\n      if (clave === \"\") codigos = [];\n      else if (modo === \"exacta\") codigos = nombres.get(clave) ?? [];\n      else {\n        const aceptados = new Set();\n        for (const nombre of nombres.keys()) {\n          if (buscarKMP(nombre, clave).length) aceptados.add(nombre);\n        }\n        codigos = estaciones\n          .filter(([, nombre]) => aceptados.has(canonizarNombre(nombre)))\n          .map(([codigo]) => codigo);\n      }\n      cache.guardar(claveCache, codigos);\n    }\n    historia.push({ modo, clave, codigos });\n    respuestas.push({ acierto: previa.acierto, codigos });\n  }\n  return { respuestas, historia };\n}\n\nfunction limiteHorario(datos, hora, despues = false) {\n  let inicio = 0;\n  let fin = datos.length;\n  while (inicio < fin) {\n    const medio = inicio + Math.floor((fin - inicio) / 2);\n    const minuto = datos[medio];\n    if (minuto < hora || (despues && minuto === hora)) inicio = medio + 1;\n    else fin = medio;\n  }\n  return inicio;\n}\n\nfunction mezclarHorarios(a, b) {\n  const salida = [];\n  let i = 0;\n  let j = 0;\n  while (i < a.length && j < b.length) {\n    if (a[i][0] <= b[j][0]) salida.push(a[i++]);\n    else salida.push(b[j++]);\n  }\n  for (; i < a.length; i++) salida.push(a[i]);\n  for (; j < b.length; j++) salida.push(b[j]);\n  return salida;\n}\n\nfunction ordenarMezcla(registros) {\n  if (registros.length < 2) return registros.slice();\n  const medio = Math.floor(registros.length / 2);\n  const izquierda = ordenarMezcla(registros.slice(0, medio));\n  const derecha = ordenarMezcla(registros.slice(medio));\n  return mezclarHorarios(izquierda, derecha);\n}\n\nfunction bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction agendaInicial(viajes) {\n  return ordenarMezcla(viajes.map(([id, origen, salida]) => [salida, id]));\n}\n\nfunction simularLlegadas(viajes, hasta) {\n  const eventos = viajes.map((viaje, i) => [viaje[2], i, i, 0]);\n  const cola = crearColaPrioridad(\n    eventos,\n    (a, b) => a[0] - b[0] || a[1] - b[1],\n  );\n  const resultados = [];\n  let alta = viajes.length;\n  while (cola.tamano() && cola.ver()[0] <= hasta) {\n    const [minuto, , i, parada] = cola.extraer();\n    const [id, , , duraciones] = viajes[i];\n    resultados.push([minuto, id, parada]);\n    if (parada < duraciones.length) {\n      const proximo = minuto + duraciones[parada];\n      cola.agregar([proximo, alta++, i, parada + 1]);\n    }\n  }\n  return resultados;\n}\n\nfunction servicioTesla(estaciones, consulta, viajes, desde, hasta) {\n  const { respuestas } = catalogoTesla(estaciones, [[\"exacta\", consulta]], 1);\n  const codigos = respuestas[0].codigos;\n  const origenes = new Set(codigos);\n  const filtrados = viajes.filter(([, origen]) => origenes.has(origen));\n  const horario = agendaInicial(filtrados);\n  const posicion = limiteHorario(\n    horario.map((registro) => registro[0]),\n    desde,\n  );\n  return {\n    codigos,\n    horario,\n    proxima: horario[posicion] ?? null,\n    eventos: simularLlegadas(filtrados, hasta),\n  };\n}\n\nfunction crearTrie(registros) {\n  const raiz = { hijos: new Map(), registros: [] };\n  for (const [codigo, nombre] of registros) {\n    const clave = canonizarNombre(nombre);\n    let nodo = raiz;\n    for (let i = 0; i < clave.length; i++) {\n      const unidad = clave[i];\n      if (!nodo.hijos.has(unidad))\n        nodo.hijos.set(unidad, { hijos: new Map(), registros: [] });\n      nodo = nodo.hijos.get(unidad);\n    }\n    nodo.registros.push([codigo, nombre]);\n  }\n  return raiz;\n}\n\nfunction buscarPrefijo(raiz, clave) {\n  let nodo = raiz;\n  for (let i = 0; i < clave.length; i++) {\n    nodo = nodo.hijos.get(clave[i]);\n    if (!nodo) return null;\n  }\n  return nodo;\n}\n\nfunction sugerenciasTrie(raiz, texto, limite) {\n  const inicio = buscarPrefijo(raiz, canonizarNombre(texto));\n  if (inicio === null || limite === 0) return [];\n  const salida = [];\n  function visitar(nodo) {\n    for (const registro of nodo.registros) {\n      salida.push(registro);\n      if (salida.length === limite) return;\n    }\n    for (const unidad of Array.from(nodo.hijos.keys()).sort()) {\n      visitar(nodo.hijos.get(unidad));\n      if (salida.length === limite) return;\n    }\n  }\n  visitar(inicio);\n  return salida;\n}\n\nfunction crearUnionFind(cantidad) {\n  const padres = Array.from({ length: cantidad }, (_, i) => i);\n  const rangos = Array(cantidad).fill(0);\n  let grupos = cantidad;\n  function representante(i) {\n    let raiz = i;\n    while (padres[raiz] !== raiz) raiz = padres[raiz];\n    while (padres[i] !== i) {\n      const anterior = padres[i];\n      padres[i] = raiz;\n      i = anterior;\n    }\n    return raiz;\n  }\n  return {\n    representante,\n    grupos: () => grupos,\n    conectar(a, b) {\n      let x = representante(a);\n      let y = representante(b);\n      if (x === y) return false;\n      if (rangos[x] < rangos[y]) [x, y] = [y, x];\n      padres[y] = x;\n      if (rangos[x] === rangos[y]) rangos[x]++;\n      grupos--;\n      return true;\n    },\n    conexiones: () => padres.slice(),\n  };\n}\n\nfunction combinarSegmentos(a, b) {\n  if (a.minimo === null) return b;\n  if (b.minimo === null) return a;\n  return { suma: a.suma + b.suma, minimo: Math.min(a.minimo, b.minimo) };\n}\n\nfunction crearSegmentos(datos, inicio = 0, fin = datos.length) {\n  if (inicio === fin) return null;\n  if (fin - inicio === 1) {\n    return {\n      inicio,\n      fin,\n      suma: datos[inicio],\n      minimo: datos[inicio],\n      pendiente: 0,\n      izq: null,\n      der: null,\n    };\n  }\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const izq = crearSegmentos(datos, inicio, medio);\n  const der = crearSegmentos(datos, medio, fin);\n  return {\n    inicio,\n    fin,\n    ...combinarSegmentos(izq, der),\n    pendiente: 0,\n    izq,\n    der,\n  };\n}\n\nfunction aplicarSegmento(nodo, delta) {\n  nodo.suma += (nodo.fin - nodo.inicio) * delta;\n  nodo.minimo += delta;\n  nodo.pendiente += delta;\n}\n\nfunction propagarSegmento(nodo) {\n  if (nodo.izq === null || nodo.pendiente === 0) return;\n  aplicarSegmento(nodo.izq, nodo.pendiente);\n  aplicarSegmento(nodo.der, nodo.pendiente);\n  nodo.pendiente = 0;\n}\n\nfunction sumarSegmento(nodo, inicio, fin, delta) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return;\n  if (inicio <= nodo.inicio && nodo.fin <= fin) {\n    aplicarSegmento(nodo, delta);\n    return;\n  }\n  propagarSegmento(nodo);\n  sumarSegmento(nodo.izq, inicio, fin, delta);\n  sumarSegmento(nodo.der, inicio, fin, delta);\n  const datos = combinarSegmentos(nodo.izq, nodo.der);\n  nodo.suma = datos.suma;\n  nodo.minimo = datos.minimo;\n}\n\nfunction leerSegmento(nodo, inicio, fin) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return { suma: 0, minimo: null };\n  if (inicio <= nodo.inicio && nodo.fin <= fin)\n    return { suma: nodo.suma, minimo: nodo.minimo };\n  propagarSegmento(nodo);\n  return combinarSegmentos(\n    leerSegmento(nodo.izq, inicio, fin),\n    leerSegmento(nodo.der, inicio, fin),\n  );\n}\n\nfunction prepararSegmentos(datos) {\n  const raiz = crearSegmentos(datos);\n  return {\n    sumar: (inicio, fin, delta) => sumarSegmento(raiz, inicio, fin, delta),\n    medir: (inicio, fin) => leerSegmento(raiz, inicio, fin),\n  };\n}\n\nfunction indiceDeTelemetria(lecturas) {\n  return new Map(\n    lecturas.map(([codigo, datos]) => [codigo, prepararSegmentos(datos)]),\n  );\n}\n\nfunction consultarTablero(nombres, conteos, prefijo, inicio, fin, limite) {\n  return sugerenciasTrie(nombres, prefijo, limite).map(([codigo, nombre]) => ({\n    codigo,\n    nombre,\n    medicion: conteos.get(codigo)?.medir(inicio, fin) ?? null,\n  }));\n}\n\nfunction tableroTesla(estaciones, lecturas, operaciones) {\n  const nombres = crearTrie(estaciones);\n  const conteos = indiceDeTelemetria(lecturas);\n  const respuestas = [];\n  for (const [tipo, clave, inicio, fin, valor] of operaciones) {\n    if (tipo === \"ajustar\") conteos.get(clave)?.sumar(inicio, fin, valor);\n    else\n      respuestas.push(\n        consultarTablero(nombres, conteos, clave, inicio, fin, valor),\n      );\n  }\n  return respuestas;\n}\n\nfunction listaVecinos(vertices, aristas, dirigida) {\n  const vecinos = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b] of aristas) {\n    vecinos.get(a).push(b);\n    if (!dirigida) vecinos.get(b).push(a);\n  }\n  return Array.from(vecinos);\n}\n\nfunction matrizVecinos(vertices, aristas, dirigida) {\n  const indices = new Map(vertices.map((v, i) => [v, i]));\n  const matriz = vertices.map(() => vertices.map(() => 0));\n  for (const [a, b] of aristas) {\n    matriz[indices.get(a)][indices.get(b)] = 1;\n    if (!dirigida) matriz[indices.get(b)][indices.get(a)] = 1;\n  }\n  return matriz;\n}\n\nfunction planoDeRed(vertices, aristas, dirigida) {\n  return {\n    lista: listaVecinos(vertices, aristas, dirigida),\n    matriz: matrizVecinos(vertices, aristas, dirigida),\n  };\n}\n\nfunction erroresDeRed(vertices, tramos) {\n  const vistos = new Set(),\n    errores = [];\n  vertices.forEach((v, i) => {\n    if (typeof v !== \"string\" || v.trim() === \"\" || vistos.has(v))\n      errores.push(\"vertice:\" + i);\n    else vistos.add(v);\n  });\n  tramos.forEach((t, i) => {\n    if (\n      !Array.isArray(t) ||\n      t.length !== 3 ||\n      !vistos.has(t[0]) ||\n      !vistos.has(t[1]) ||\n      !Number.isSafeInteger(t[2]) ||\n      t[2] < 0 ||\n      t[2] > 1000000\n    )\n      errores.push(\"tramo:\" + i);\n  });\n  return errores;\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\nfunction listarTramos(vertices, tramos) {\n  return Array.from(crearGrafo(vertices, tramos));\n}\n\nfunction importarRed(vertices, tramos) {\n  const errores = erroresDeRed(vertices, tramos);\n  return {\n    errores,\n    red: errores.length ? null : listarTramos(vertices, tramos),\n  };\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\nfunction contarParadas(vertices, tramos, origen) {\n  return Array.from(\n    buscarAnchura(crearGrafo(vertices, tramos), origen).distancia,\n  );\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\nfunction buscarRutaEnParadas(vertices, tramos, origen, destino) {\n  return rutaEnParadas(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction guiaDeParadas(vertices, tramos, origen, destino) {\n  const ruta = buscarRutaEnParadas(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, intermedias: Math.max(0, ruta.paradas - 1) } : null;\n}\n\nfunction buscarProfundidad(grafo) {\n  const estado = new Map(),\n    entrada = [],\n    salida = [],\n    grupos = [];\n  let ciclo = false;\n  for (const inicio of grafo.keys()) {\n    if (estado.has(inicio)) continue;\n    const grupo = [inicio],\n      pila = [[inicio, 0]];\n    entrada.push(inicio);\n    estado.set(inicio, 1);\n    while (pila.length) {\n      const marco = pila.at(-1);\n      const [u, i] = marco,\n        vecinos = grafo.get(u);\n      if (i === vecinos.length) {\n        estado.set(u, 2);\n        salida.push(u);\n        pila.pop();\n        continue;\n      }\n      marco[1]++;\n      const [w] = vecinos[i];\n      if (estado.get(w) === 1) ciclo = true;\n      if (estado.has(w)) continue;\n      estado.set(w, 1);\n      entrada.push(w);\n      grupo.push(w);\n      pila.push([w, 0]);\n    }\n    grupos.push(grupo);\n  }\n  return { entrada, salida, grupos, ciclo };\n}\nfunction trazarDirigida(vertices, tramos) {\n  const { entrada, salida, ciclo } = buscarProfundidad(\n    crearGrafo(vertices, tramos),\n  );\n  return { entrada, salida, ciclo };\n}\n\nfunction agruparSinDireccion(vertices, tramos) {\n  return buscarProfundidad(crearGrafo(vertices, tramos, false)).grupos;\n}\n\nfunction reporteDeRecorridos(vertices, tramos) {\n  const { ciclo } = trazarDirigida(vertices, tramos);\n  return { ciclo, componentes: agruparSinDireccion(vertices, tramos) };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction programaDeObras(vertices, aristas) {\n  const resultado = ordenarObras(vertices, aristas);\n  return { ...resultado, completo: resultado.bloqueadas.length === 0 };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\nfunction probarRelajacion(distancias, origen, destino, peso) {\n  const distancia = new Map(distancias),\n    anterior = new Map();\n  const mejoro = relajarCamino(distancia, anterior, origen, destino, peso);\n  return {\n    mejoro,\n    distancia: distancia.get(destino) ?? null,\n    anterior: anterior.get(destino) ?? null,\n  };\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\nfunction rutaRapida(vertices, tramos, origen, destino) {\n  return rutaConPrioridad(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction itinerarioRapido(vertices, tramos, origen, destino) {\n  const ruta = rutaRapida(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, conexiones: ruta.camino.length - 1 } : null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction compararBusquedas(vertices, tramos, origen, destino, cotas) {\n  const normal = rutaRapida(vertices, tramos, origen, destino);\n  const { ruta } = rutaGuiada(vertices, tramos, origen, destino, cotas);\n  return {\n    costo: ruta?.costo ?? null,\n    diferencia: ruta && normal ? normal.visitados - ruta.visitados : null,\n  };\n}\n\nfunction matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  const costos = vertices.map((_, i) =>\n    vertices.map((_, j) => (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\n\nfunction costosPorTodos(vertices, tramos) {\n  const costos = matrizDeCostos(vertices, tramos);\n  for (let k = 0; k < vertices.length; k++) {\n    for (let i = 0; i < vertices.length; i++) {\n      if (costos[i][k] === null) continue;\n      for (let j = 0; j < vertices.length; j++) {\n        if (costos[k][j] === null) continue;\n        const propuesta = costos[i][k] + costos[k][j];\n        if (propuesta < (costos[i][j] ?? Infinity)) costos[i][j] = propuesta;\n      }\n    }\n  }\n  return costos;\n}\n",
+      "entrypoint": "costosPorTodos",
+      "cases": [
+        {
+          "name": "Paso por B",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "C",
+                8
+              ],
+              [
+                "A",
+                "B",
+                4
+              ],
+              [
+                "A",
+                "B",
+                0
+              ],
+              [
+                "B",
+                "C",
+                3
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              0,
+              3,
+              null
+            ],
+            [
+              null,
+              0,
+              3,
+              null
+            ],
+            [
+              null,
+              null,
+              0,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              0
+            ]
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Escalas sucesivas",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "B",
+                1
+              ],
+              [
+                "B",
+                "C",
+                1
+              ],
+              [
+                "C",
+                "D",
+                1
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              1,
+              2,
+              3
+            ],
+            [
+              null,
+              0,
+              1,
+              2
+            ],
+            [
+              null,
+              null,
+              0,
+              1
+            ],
+            [
+              null,
+              null,
+              null,
+              0
+            ]
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Conserva matrizDeCostos",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "C",
+                8
+              ],
+              [
+                "A",
+                "B",
+                4
+              ],
+              [
+                "A",
+                "B",
+                0
+              ],
+              [
+                "B",
+                "C",
+                3
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              0,
+              8,
+              null
+            ],
+            [
+              null,
+              0,
+              3,
+              null
+            ],
+            [
+              null,
+              null,
+              0,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              0
+            ]
+          ],
+          "preserveArgs": true,
+          "entrypoint": "matrizDeCostos"
+        }
+      ],
+      "explanation": "La tabla se actualiza durante cada pasada. Con diagonal cero, usar la fila o columna k mantiene sus valores.",
+      "hint": "Escribe k como ciclo exterior.",
+      "hints": [
+        "Escribe k como ciclo exterior.",
+        "Comprueba null explícitamente para conservar los ceros."
+      ],
+      "retryFeedback": "Comprueba null explícitamente para conservar los ceros.",
+      "learningStep": {
+        "project": "tesla-metro",
+        "phase": "reescribir",
+        "label": "Reescribir y comprobar",
+        "input": "Recupera la entrega aprobada del paso anterior.",
+        "output": "Una entrega comprobada de costosPorTodos.",
+        "reflection": "Comprueba una celda sin ruta y otra de coste cero.",
+        "requires": [
+          "implementar-estructura"
+        ],
+        "from": "algoritmia/gr-floyd/implementar-estructura"
+      }
+    },
+    {
+      "id": "integrar-tesla",
+      "type": "javascript",
+      "concept": "algoritmia.gr-floyd.vertices-intermedios",
+      "prompt": "Devuelve un coste o null por cada [origen,destino] consultado. Prepara la matriz una sola vez. Guarda una copia de tu versión. Restaura el código inicial para reproducir el fallo y recupera tu copia antes de corregir.",
+      "starter": "function crearDoble() {\n  const raiz = {};\n  raiz.siguiente = raiz;\n  raiz.anterior = raiz;\n  return raiz;\n}\n\nfunction ponerAntes(destino, valor) {\n  const nodo = { valor, anterior: destino.anterior, siguiente: destino };\n  nodo.anterior.siguiente = nodo;\n  destino.anterior = nodo;\n  return nodo;\n}\n\nfunction sacarDoble(nodo) {\n  nodo.anterior.siguiente = nodo.siguiente;\n  nodo.siguiente.anterior = nodo.anterior;\n}\n\nfunction crearLRU(capacidad) {\n  const raiz = crearDoble();\n  const indice = new Map();\n  function promover(nodo) {\n    sacarDoble(nodo);\n    indice.set(nodo.valor.clave, ponerAntes(raiz, nodo.valor));\n  }\n  return {\n    leer(clave) {\n      const nodo = indice.get(clave);\n      if (!nodo) return { acierto: false, valor: null };\n      promover(nodo);\n      return { acierto: true, valor: nodo.valor.valor };\n    },\n    guardar(clave, valor) {\n      if (capacidad === 0) return;\n      const nodo = indice.get(clave);\n      if (nodo) {\n        nodo.valor.valor = valor;\n        promover(nodo);\n        return;\n      }\n      if (indice.size === capacidad) {\n        const expulsado = raiz.siguiente;\n        sacarDoble(expulsado);\n        indice.delete(expulsado.valor.clave);\n      }\n      indice.set(clave, ponerAntes(raiz, { clave, valor }));\n    },\n    orden() {\n      const claves = [];\n      for (let nodo = raiz.siguiente; nodo !== raiz; nodo = nodo.siguiente)\n        claves.push(nodo.valor.clave);\n      return claves;\n    },\n  };\n}\n\nfunction tablaPrefijos(patron) {\n  const pi = Array(patron.length).fill(0);\n  let largo = 0;\n  for (let i = 1; i < patron.length; i++) {\n    while (largo && patron[i] !== patron[largo]) largo = pi[largo - 1];\n    if (patron[i] === patron[largo]) largo++;\n    pi[i] = largo;\n  }\n  return pi;\n}\n\nfunction buscarKMP(texto, patron) {\n  if (!patron.length)\n    return Array.from({ length: texto.length + 1 }, (_, i) => i);\n  const pi = tablaPrefijos(patron);\n  const indices = [];\n  let largo = 0;\n  for (let i = 0; i < texto.length; i++) {\n    while (largo && texto[i] !== patron[largo]) largo = pi[largo - 1];\n    if (texto[i] === patron[largo]) largo++;\n    if (largo === patron.length) {\n      indices.push(i - patron.length + 1);\n      largo = pi[largo - 1];\n    }\n  }\n  return indices;\n}\n\nfunction canonizarNombre(texto) {\n  return texto.trim().toLowerCase().normalize(\"NFC\");\n}\n\nfunction indiceDeNombres(estaciones) {\n  const porNombre = new Map();\n  for (const [codigo, nombre] of estaciones) {\n    const clave = canonizarNombre(nombre);\n    if (!porNombre.has(clave)) porNombre.set(clave, []);\n    porNombre.get(clave).push(codigo);\n  }\n  return porNombre;\n}\n\nfunction catalogoTesla(estaciones, acciones, capacidad) {\n  const nombres = indiceDeNombres(estaciones);\n  const cache = crearLRU(capacidad);\n  const historia = [];\n  const respuestas = [];\n  for (const [modo, consulta] of acciones) {\n    if (modo === \"deshacer\") {\n      respuestas.push(historia.pop() ?? null);\n      continue;\n    }\n    const clave = canonizarNombre(consulta);\n    const claveCache = JSON.stringify([modo, clave]);\n    const previa = cache.leer(claveCache);\n    let codigos = previa.valor;\n    if (!previa.acierto) {\n      if (clave === \"\") codigos = [];\n      else if (modo === \"exacta\") codigos = nombres.get(clave) ?? [];\n      else {\n        const aceptados = new Set();\n        for (const nombre of nombres.keys()) {\n          if (buscarKMP(nombre, clave).length) aceptados.add(nombre);\n        }\n        codigos = estaciones\n          .filter(([, nombre]) => aceptados.has(canonizarNombre(nombre)))\n          .map(([codigo]) => codigo);\n      }\n      cache.guardar(claveCache, codigos);\n    }\n    historia.push({ modo, clave, codigos });\n    respuestas.push({ acierto: previa.acierto, codigos });\n  }\n  return { respuestas, historia };\n}\n\nfunction limiteHorario(datos, hora, despues = false) {\n  let inicio = 0;\n  let fin = datos.length;\n  while (inicio < fin) {\n    const medio = inicio + Math.floor((fin - inicio) / 2);\n    const minuto = datos[medio];\n    if (minuto < hora || (despues && minuto === hora)) inicio = medio + 1;\n    else fin = medio;\n  }\n  return inicio;\n}\n\nfunction mezclarHorarios(a, b) {\n  const salida = [];\n  let i = 0;\n  let j = 0;\n  while (i < a.length && j < b.length) {\n    if (a[i][0] <= b[j][0]) salida.push(a[i++]);\n    else salida.push(b[j++]);\n  }\n  for (; i < a.length; i++) salida.push(a[i]);\n  for (; j < b.length; j++) salida.push(b[j]);\n  return salida;\n}\n\nfunction ordenarMezcla(registros) {\n  if (registros.length < 2) return registros.slice();\n  const medio = Math.floor(registros.length / 2);\n  const izquierda = ordenarMezcla(registros.slice(0, medio));\n  const derecha = ordenarMezcla(registros.slice(medio));\n  return mezclarHorarios(izquierda, derecha);\n}\n\nfunction bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction agendaInicial(viajes) {\n  return ordenarMezcla(viajes.map(([id, origen, salida]) => [salida, id]));\n}\n\nfunction simularLlegadas(viajes, hasta) {\n  const eventos = viajes.map((viaje, i) => [viaje[2], i, i, 0]);\n  const cola = crearColaPrioridad(\n    eventos,\n    (a, b) => a[0] - b[0] || a[1] - b[1],\n  );\n  const resultados = [];\n  let alta = viajes.length;\n  while (cola.tamano() && cola.ver()[0] <= hasta) {\n    const [minuto, , i, parada] = cola.extraer();\n    const [id, , , duraciones] = viajes[i];\n    resultados.push([minuto, id, parada]);\n    if (parada < duraciones.length) {\n      const proximo = minuto + duraciones[parada];\n      cola.agregar([proximo, alta++, i, parada + 1]);\n    }\n  }\n  return resultados;\n}\n\nfunction servicioTesla(estaciones, consulta, viajes, desde, hasta) {\n  const { respuestas } = catalogoTesla(estaciones, [[\"exacta\", consulta]], 1);\n  const codigos = respuestas[0].codigos;\n  const origenes = new Set(codigos);\n  const filtrados = viajes.filter(([, origen]) => origenes.has(origen));\n  const horario = agendaInicial(filtrados);\n  const posicion = limiteHorario(\n    horario.map((registro) => registro[0]),\n    desde,\n  );\n  return {\n    codigos,\n    horario,\n    proxima: horario[posicion] ?? null,\n    eventos: simularLlegadas(filtrados, hasta),\n  };\n}\n\nfunction crearTrie(registros) {\n  const raiz = { hijos: new Map(), registros: [] };\n  for (const [codigo, nombre] of registros) {\n    const clave = canonizarNombre(nombre);\n    let nodo = raiz;\n    for (let i = 0; i < clave.length; i++) {\n      const unidad = clave[i];\n      if (!nodo.hijos.has(unidad))\n        nodo.hijos.set(unidad, { hijos: new Map(), registros: [] });\n      nodo = nodo.hijos.get(unidad);\n    }\n    nodo.registros.push([codigo, nombre]);\n  }\n  return raiz;\n}\n\nfunction buscarPrefijo(raiz, clave) {\n  let nodo = raiz;\n  for (let i = 0; i < clave.length; i++) {\n    nodo = nodo.hijos.get(clave[i]);\n    if (!nodo) return null;\n  }\n  return nodo;\n}\n\nfunction sugerenciasTrie(raiz, texto, limite) {\n  const inicio = buscarPrefijo(raiz, canonizarNombre(texto));\n  if (inicio === null || limite === 0) return [];\n  const salida = [];\n  function visitar(nodo) {\n    for (const registro of nodo.registros) {\n      salida.push(registro);\n      if (salida.length === limite) return;\n    }\n    for (const unidad of Array.from(nodo.hijos.keys()).sort()) {\n      visitar(nodo.hijos.get(unidad));\n      if (salida.length === limite) return;\n    }\n  }\n  visitar(inicio);\n  return salida;\n}\n\nfunction crearUnionFind(cantidad) {\n  const padres = Array.from({ length: cantidad }, (_, i) => i);\n  const rangos = Array(cantidad).fill(0);\n  let grupos = cantidad;\n  function representante(i) {\n    let raiz = i;\n    while (padres[raiz] !== raiz) raiz = padres[raiz];\n    while (padres[i] !== i) {\n      const anterior = padres[i];\n      padres[i] = raiz;\n      i = anterior;\n    }\n    return raiz;\n  }\n  return {\n    representante,\n    grupos: () => grupos,\n    conectar(a, b) {\n      let x = representante(a);\n      let y = representante(b);\n      if (x === y) return false;\n      if (rangos[x] < rangos[y]) [x, y] = [y, x];\n      padres[y] = x;\n      if (rangos[x] === rangos[y]) rangos[x]++;\n      grupos--;\n      return true;\n    },\n    conexiones: () => padres.slice(),\n  };\n}\n\nfunction combinarSegmentos(a, b) {\n  if (a.minimo === null) return b;\n  if (b.minimo === null) return a;\n  return { suma: a.suma + b.suma, minimo: Math.min(a.minimo, b.minimo) };\n}\n\nfunction crearSegmentos(datos, inicio = 0, fin = datos.length) {\n  if (inicio === fin) return null;\n  if (fin - inicio === 1) {\n    return {\n      inicio,\n      fin,\n      suma: datos[inicio],\n      minimo: datos[inicio],\n      pendiente: 0,\n      izq: null,\n      der: null,\n    };\n  }\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const izq = crearSegmentos(datos, inicio, medio);\n  const der = crearSegmentos(datos, medio, fin);\n  return {\n    inicio,\n    fin,\n    ...combinarSegmentos(izq, der),\n    pendiente: 0,\n    izq,\n    der,\n  };\n}\n\nfunction aplicarSegmento(nodo, delta) {\n  nodo.suma += (nodo.fin - nodo.inicio) * delta;\n  nodo.minimo += delta;\n  nodo.pendiente += delta;\n}\n\nfunction propagarSegmento(nodo) {\n  if (nodo.izq === null || nodo.pendiente === 0) return;\n  aplicarSegmento(nodo.izq, nodo.pendiente);\n  aplicarSegmento(nodo.der, nodo.pendiente);\n  nodo.pendiente = 0;\n}\n\nfunction sumarSegmento(nodo, inicio, fin, delta) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return;\n  if (inicio <= nodo.inicio && nodo.fin <= fin) {\n    aplicarSegmento(nodo, delta);\n    return;\n  }\n  propagarSegmento(nodo);\n  sumarSegmento(nodo.izq, inicio, fin, delta);\n  sumarSegmento(nodo.der, inicio, fin, delta);\n  const datos = combinarSegmentos(nodo.izq, nodo.der);\n  nodo.suma = datos.suma;\n  nodo.minimo = datos.minimo;\n}\n\nfunction leerSegmento(nodo, inicio, fin) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return { suma: 0, minimo: null };\n  if (inicio <= nodo.inicio && nodo.fin <= fin)\n    return { suma: nodo.suma, minimo: nodo.minimo };\n  propagarSegmento(nodo);\n  return combinarSegmentos(\n    leerSegmento(nodo.izq, inicio, fin),\n    leerSegmento(nodo.der, inicio, fin),\n  );\n}\n\nfunction prepararSegmentos(datos) {\n  const raiz = crearSegmentos(datos);\n  return {\n    sumar: (inicio, fin, delta) => sumarSegmento(raiz, inicio, fin, delta),\n    medir: (inicio, fin) => leerSegmento(raiz, inicio, fin),\n  };\n}\n\nfunction indiceDeTelemetria(lecturas) {\n  return new Map(\n    lecturas.map(([codigo, datos]) => [codigo, prepararSegmentos(datos)]),\n  );\n}\n\nfunction consultarTablero(nombres, conteos, prefijo, inicio, fin, limite) {\n  return sugerenciasTrie(nombres, prefijo, limite).map(([codigo, nombre]) => ({\n    codigo,\n    nombre,\n    medicion: conteos.get(codigo)?.medir(inicio, fin) ?? null,\n  }));\n}\n\nfunction tableroTesla(estaciones, lecturas, operaciones) {\n  const nombres = crearTrie(estaciones);\n  const conteos = indiceDeTelemetria(lecturas);\n  const respuestas = [];\n  for (const [tipo, clave, inicio, fin, valor] of operaciones) {\n    if (tipo === \"ajustar\") conteos.get(clave)?.sumar(inicio, fin, valor);\n    else\n      respuestas.push(\n        consultarTablero(nombres, conteos, clave, inicio, fin, valor),\n      );\n  }\n  return respuestas;\n}\n\nfunction listaVecinos(vertices, aristas, dirigida) {\n  const vecinos = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b] of aristas) {\n    vecinos.get(a).push(b);\n    if (!dirigida) vecinos.get(b).push(a);\n  }\n  return Array.from(vecinos);\n}\n\nfunction matrizVecinos(vertices, aristas, dirigida) {\n  const indices = new Map(vertices.map((v, i) => [v, i]));\n  const matriz = vertices.map(() => vertices.map(() => 0));\n  for (const [a, b] of aristas) {\n    matriz[indices.get(a)][indices.get(b)] = 1;\n    if (!dirigida) matriz[indices.get(b)][indices.get(a)] = 1;\n  }\n  return matriz;\n}\n\nfunction planoDeRed(vertices, aristas, dirigida) {\n  return {\n    lista: listaVecinos(vertices, aristas, dirigida),\n    matriz: matrizVecinos(vertices, aristas, dirigida),\n  };\n}\n\nfunction erroresDeRed(vertices, tramos) {\n  const vistos = new Set(),\n    errores = [];\n  vertices.forEach((v, i) => {\n    if (typeof v !== \"string\" || v.trim() === \"\" || vistos.has(v))\n      errores.push(\"vertice:\" + i);\n    else vistos.add(v);\n  });\n  tramos.forEach((t, i) => {\n    if (\n      !Array.isArray(t) ||\n      t.length !== 3 ||\n      !vistos.has(t[0]) ||\n      !vistos.has(t[1]) ||\n      !Number.isSafeInteger(t[2]) ||\n      t[2] < 0 ||\n      t[2] > 1000000\n    )\n      errores.push(\"tramo:\" + i);\n  });\n  return errores;\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\nfunction listarTramos(vertices, tramos) {\n  return Array.from(crearGrafo(vertices, tramos));\n}\n\nfunction importarRed(vertices, tramos) {\n  const errores = erroresDeRed(vertices, tramos);\n  return {\n    errores,\n    red: errores.length ? null : listarTramos(vertices, tramos),\n  };\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\nfunction contarParadas(vertices, tramos, origen) {\n  return Array.from(\n    buscarAnchura(crearGrafo(vertices, tramos), origen).distancia,\n  );\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\nfunction buscarRutaEnParadas(vertices, tramos, origen, destino) {\n  return rutaEnParadas(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction guiaDeParadas(vertices, tramos, origen, destino) {\n  const ruta = buscarRutaEnParadas(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, intermedias: Math.max(0, ruta.paradas - 1) } : null;\n}\n\nfunction buscarProfundidad(grafo) {\n  const estado = new Map(),\n    entrada = [],\n    salida = [],\n    grupos = [];\n  let ciclo = false;\n  for (const inicio of grafo.keys()) {\n    if (estado.has(inicio)) continue;\n    const grupo = [inicio],\n      pila = [[inicio, 0]];\n    entrada.push(inicio);\n    estado.set(inicio, 1);\n    while (pila.length) {\n      const marco = pila.at(-1);\n      const [u, i] = marco,\n        vecinos = grafo.get(u);\n      if (i === vecinos.length) {\n        estado.set(u, 2);\n        salida.push(u);\n        pila.pop();\n        continue;\n      }\n      marco[1]++;\n      const [w] = vecinos[i];\n      if (estado.get(w) === 1) ciclo = true;\n      if (estado.has(w)) continue;\n      estado.set(w, 1);\n      entrada.push(w);\n      grupo.push(w);\n      pila.push([w, 0]);\n    }\n    grupos.push(grupo);\n  }\n  return { entrada, salida, grupos, ciclo };\n}\nfunction trazarDirigida(vertices, tramos) {\n  const { entrada, salida, ciclo } = buscarProfundidad(\n    crearGrafo(vertices, tramos),\n  );\n  return { entrada, salida, ciclo };\n}\n\nfunction agruparSinDireccion(vertices, tramos) {\n  return buscarProfundidad(crearGrafo(vertices, tramos, false)).grupos;\n}\n\nfunction reporteDeRecorridos(vertices, tramos) {\n  const { ciclo } = trazarDirigida(vertices, tramos);\n  return { ciclo, componentes: agruparSinDireccion(vertices, tramos) };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction programaDeObras(vertices, aristas) {\n  const resultado = ordenarObras(vertices, aristas);\n  return { ...resultado, completo: resultado.bloqueadas.length === 0 };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\nfunction probarRelajacion(distancias, origen, destino, peso) {\n  const distancia = new Map(distancias),\n    anterior = new Map();\n  const mejoro = relajarCamino(distancia, anterior, origen, destino, peso);\n  return {\n    mejoro,\n    distancia: distancia.get(destino) ?? null,\n    anterior: anterior.get(destino) ?? null,\n  };\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\nfunction rutaRapida(vertices, tramos, origen, destino) {\n  return rutaConPrioridad(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction itinerarioRapido(vertices, tramos, origen, destino) {\n  const ruta = rutaRapida(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, conexiones: ruta.camino.length - 1 } : null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction compararBusquedas(vertices, tramos, origen, destino, cotas) {\n  const normal = rutaRapida(vertices, tramos, origen, destino);\n  const { ruta } = rutaGuiada(vertices, tramos, origen, destino, cotas);\n  return {\n    costo: ruta?.costo ?? null,\n    diferencia: ruta && normal ? normal.visitados - ruta.visitados : null,\n  };\n}\n\nfunction matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  const costos = vertices.map((_, i) =>\n    vertices.map((_, j) => (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\n\nfunction costosPorTodos(vertices, tramos) {\n  const costos = matrizDeCostos(vertices, tramos);\n  for (let k = 0; k < vertices.length; k++) {\n    for (let i = 0; i < vertices.length; i++) {\n      if (costos[i][k] === null) continue;\n      for (let j = 0; j < vertices.length; j++) {\n        if (costos[k][j] === null) continue;\n        const propuesta = costos[i][k] + costos[k][j];\n        if (propuesta < (costos[i][j] ?? Infinity)) costos[i][j] = propuesta;\n      }\n    }\n  }\n  return costos;\n}\n\nfunction rutasPorPares(vertices, tramos, consultas) {\n  const costos = costosPorTodos(vertices, tramos);\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  return consultas.map(\n    ([u, v]) => costos[indice.get(u)]?.[indice.get(v)] || null,\n  );\n}\n",
+      "solution": "function crearDoble() {\n  const raiz = {};\n  raiz.siguiente = raiz;\n  raiz.anterior = raiz;\n  return raiz;\n}\n\nfunction ponerAntes(destino, valor) {\n  const nodo = { valor, anterior: destino.anterior, siguiente: destino };\n  nodo.anterior.siguiente = nodo;\n  destino.anterior = nodo;\n  return nodo;\n}\n\nfunction sacarDoble(nodo) {\n  nodo.anterior.siguiente = nodo.siguiente;\n  nodo.siguiente.anterior = nodo.anterior;\n}\n\nfunction crearLRU(capacidad) {\n  const raiz = crearDoble();\n  const indice = new Map();\n  function promover(nodo) {\n    sacarDoble(nodo);\n    indice.set(nodo.valor.clave, ponerAntes(raiz, nodo.valor));\n  }\n  return {\n    leer(clave) {\n      const nodo = indice.get(clave);\n      if (!nodo) return { acierto: false, valor: null };\n      promover(nodo);\n      return { acierto: true, valor: nodo.valor.valor };\n    },\n    guardar(clave, valor) {\n      if (capacidad === 0) return;\n      const nodo = indice.get(clave);\n      if (nodo) {\n        nodo.valor.valor = valor;\n        promover(nodo);\n        return;\n      }\n      if (indice.size === capacidad) {\n        const expulsado = raiz.siguiente;\n        sacarDoble(expulsado);\n        indice.delete(expulsado.valor.clave);\n      }\n      indice.set(clave, ponerAntes(raiz, { clave, valor }));\n    },\n    orden() {\n      const claves = [];\n      for (let nodo = raiz.siguiente; nodo !== raiz; nodo = nodo.siguiente)\n        claves.push(nodo.valor.clave);\n      return claves;\n    },\n  };\n}\n\nfunction tablaPrefijos(patron) {\n  const pi = Array(patron.length).fill(0);\n  let largo = 0;\n  for (let i = 1; i < patron.length; i++) {\n    while (largo && patron[i] !== patron[largo]) largo = pi[largo - 1];\n    if (patron[i] === patron[largo]) largo++;\n    pi[i] = largo;\n  }\n  return pi;\n}\n\nfunction buscarKMP(texto, patron) {\n  if (!patron.length)\n    return Array.from({ length: texto.length + 1 }, (_, i) => i);\n  const pi = tablaPrefijos(patron);\n  const indices = [];\n  let largo = 0;\n  for (let i = 0; i < texto.length; i++) {\n    while (largo && texto[i] !== patron[largo]) largo = pi[largo - 1];\n    if (texto[i] === patron[largo]) largo++;\n    if (largo === patron.length) {\n      indices.push(i - patron.length + 1);\n      largo = pi[largo - 1];\n    }\n  }\n  return indices;\n}\n\nfunction canonizarNombre(texto) {\n  return texto.trim().toLowerCase().normalize(\"NFC\");\n}\n\nfunction indiceDeNombres(estaciones) {\n  const porNombre = new Map();\n  for (const [codigo, nombre] of estaciones) {\n    const clave = canonizarNombre(nombre);\n    if (!porNombre.has(clave)) porNombre.set(clave, []);\n    porNombre.get(clave).push(codigo);\n  }\n  return porNombre;\n}\n\nfunction catalogoTesla(estaciones, acciones, capacidad) {\n  const nombres = indiceDeNombres(estaciones);\n  const cache = crearLRU(capacidad);\n  const historia = [];\n  const respuestas = [];\n  for (const [modo, consulta] of acciones) {\n    if (modo === \"deshacer\") {\n      respuestas.push(historia.pop() ?? null);\n      continue;\n    }\n    const clave = canonizarNombre(consulta);\n    const claveCache = JSON.stringify([modo, clave]);\n    const previa = cache.leer(claveCache);\n    let codigos = previa.valor;\n    if (!previa.acierto) {\n      if (clave === \"\") codigos = [];\n      else if (modo === \"exacta\") codigos = nombres.get(clave) ?? [];\n      else {\n        const aceptados = new Set();\n        for (const nombre of nombres.keys()) {\n          if (buscarKMP(nombre, clave).length) aceptados.add(nombre);\n        }\n        codigos = estaciones\n          .filter(([, nombre]) => aceptados.has(canonizarNombre(nombre)))\n          .map(([codigo]) => codigo);\n      }\n      cache.guardar(claveCache, codigos);\n    }\n    historia.push({ modo, clave, codigos });\n    respuestas.push({ acierto: previa.acierto, codigos });\n  }\n  return { respuestas, historia };\n}\n\nfunction limiteHorario(datos, hora, despues = false) {\n  let inicio = 0;\n  let fin = datos.length;\n  while (inicio < fin) {\n    const medio = inicio + Math.floor((fin - inicio) / 2);\n    const minuto = datos[medio];\n    if (minuto < hora || (despues && minuto === hora)) inicio = medio + 1;\n    else fin = medio;\n  }\n  return inicio;\n}\n\nfunction mezclarHorarios(a, b) {\n  const salida = [];\n  let i = 0;\n  let j = 0;\n  while (i < a.length && j < b.length) {\n    if (a[i][0] <= b[j][0]) salida.push(a[i++]);\n    else salida.push(b[j++]);\n  }\n  for (; i < a.length; i++) salida.push(a[i]);\n  for (; j < b.length; j++) salida.push(b[j]);\n  return salida;\n}\n\nfunction ordenarMezcla(registros) {\n  if (registros.length < 2) return registros.slice();\n  const medio = Math.floor(registros.length / 2);\n  const izquierda = ordenarMezcla(registros.slice(0, medio));\n  const derecha = ordenarMezcla(registros.slice(medio));\n  return mezclarHorarios(izquierda, derecha);\n}\n\nfunction bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction agendaInicial(viajes) {\n  return ordenarMezcla(viajes.map(([id, origen, salida]) => [salida, id]));\n}\n\nfunction simularLlegadas(viajes, hasta) {\n  const eventos = viajes.map((viaje, i) => [viaje[2], i, i, 0]);\n  const cola = crearColaPrioridad(\n    eventos,\n    (a, b) => a[0] - b[0] || a[1] - b[1],\n  );\n  const resultados = [];\n  let alta = viajes.length;\n  while (cola.tamano() && cola.ver()[0] <= hasta) {\n    const [minuto, , i, parada] = cola.extraer();\n    const [id, , , duraciones] = viajes[i];\n    resultados.push([minuto, id, parada]);\n    if (parada < duraciones.length) {\n      const proximo = minuto + duraciones[parada];\n      cola.agregar([proximo, alta++, i, parada + 1]);\n    }\n  }\n  return resultados;\n}\n\nfunction servicioTesla(estaciones, consulta, viajes, desde, hasta) {\n  const { respuestas } = catalogoTesla(estaciones, [[\"exacta\", consulta]], 1);\n  const codigos = respuestas[0].codigos;\n  const origenes = new Set(codigos);\n  const filtrados = viajes.filter(([, origen]) => origenes.has(origen));\n  const horario = agendaInicial(filtrados);\n  const posicion = limiteHorario(\n    horario.map((registro) => registro[0]),\n    desde,\n  );\n  return {\n    codigos,\n    horario,\n    proxima: horario[posicion] ?? null,\n    eventos: simularLlegadas(filtrados, hasta),\n  };\n}\n\nfunction crearTrie(registros) {\n  const raiz = { hijos: new Map(), registros: [] };\n  for (const [codigo, nombre] of registros) {\n    const clave = canonizarNombre(nombre);\n    let nodo = raiz;\n    for (let i = 0; i < clave.length; i++) {\n      const unidad = clave[i];\n      if (!nodo.hijos.has(unidad))\n        nodo.hijos.set(unidad, { hijos: new Map(), registros: [] });\n      nodo = nodo.hijos.get(unidad);\n    }\n    nodo.registros.push([codigo, nombre]);\n  }\n  return raiz;\n}\n\nfunction buscarPrefijo(raiz, clave) {\n  let nodo = raiz;\n  for (let i = 0; i < clave.length; i++) {\n    nodo = nodo.hijos.get(clave[i]);\n    if (!nodo) return null;\n  }\n  return nodo;\n}\n\nfunction sugerenciasTrie(raiz, texto, limite) {\n  const inicio = buscarPrefijo(raiz, canonizarNombre(texto));\n  if (inicio === null || limite === 0) return [];\n  const salida = [];\n  function visitar(nodo) {\n    for (const registro of nodo.registros) {\n      salida.push(registro);\n      if (salida.length === limite) return;\n    }\n    for (const unidad of Array.from(nodo.hijos.keys()).sort()) {\n      visitar(nodo.hijos.get(unidad));\n      if (salida.length === limite) return;\n    }\n  }\n  visitar(inicio);\n  return salida;\n}\n\nfunction crearUnionFind(cantidad) {\n  const padres = Array.from({ length: cantidad }, (_, i) => i);\n  const rangos = Array(cantidad).fill(0);\n  let grupos = cantidad;\n  function representante(i) {\n    let raiz = i;\n    while (padres[raiz] !== raiz) raiz = padres[raiz];\n    while (padres[i] !== i) {\n      const anterior = padres[i];\n      padres[i] = raiz;\n      i = anterior;\n    }\n    return raiz;\n  }\n  return {\n    representante,\n    grupos: () => grupos,\n    conectar(a, b) {\n      let x = representante(a);\n      let y = representante(b);\n      if (x === y) return false;\n      if (rangos[x] < rangos[y]) [x, y] = [y, x];\n      padres[y] = x;\n      if (rangos[x] === rangos[y]) rangos[x]++;\n      grupos--;\n      return true;\n    },\n    conexiones: () => padres.slice(),\n  };\n}\n\nfunction combinarSegmentos(a, b) {\n  if (a.minimo === null) return b;\n  if (b.minimo === null) return a;\n  return { suma: a.suma + b.suma, minimo: Math.min(a.minimo, b.minimo) };\n}\n\nfunction crearSegmentos(datos, inicio = 0, fin = datos.length) {\n  if (inicio === fin) return null;\n  if (fin - inicio === 1) {\n    return {\n      inicio,\n      fin,\n      suma: datos[inicio],\n      minimo: datos[inicio],\n      pendiente: 0,\n      izq: null,\n      der: null,\n    };\n  }\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const izq = crearSegmentos(datos, inicio, medio);\n  const der = crearSegmentos(datos, medio, fin);\n  return {\n    inicio,\n    fin,\n    ...combinarSegmentos(izq, der),\n    pendiente: 0,\n    izq,\n    der,\n  };\n}\n\nfunction aplicarSegmento(nodo, delta) {\n  nodo.suma += (nodo.fin - nodo.inicio) * delta;\n  nodo.minimo += delta;\n  nodo.pendiente += delta;\n}\n\nfunction propagarSegmento(nodo) {\n  if (nodo.izq === null || nodo.pendiente === 0) return;\n  aplicarSegmento(nodo.izq, nodo.pendiente);\n  aplicarSegmento(nodo.der, nodo.pendiente);\n  nodo.pendiente = 0;\n}\n\nfunction sumarSegmento(nodo, inicio, fin, delta) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return;\n  if (inicio <= nodo.inicio && nodo.fin <= fin) {\n    aplicarSegmento(nodo, delta);\n    return;\n  }\n  propagarSegmento(nodo);\n  sumarSegmento(nodo.izq, inicio, fin, delta);\n  sumarSegmento(nodo.der, inicio, fin, delta);\n  const datos = combinarSegmentos(nodo.izq, nodo.der);\n  nodo.suma = datos.suma;\n  nodo.minimo = datos.minimo;\n}\n\nfunction leerSegmento(nodo, inicio, fin) {\n  if (\n    nodo === null ||\n    inicio >= fin ||\n    fin <= nodo.inicio ||\n    nodo.fin <= inicio\n  )\n    return { suma: 0, minimo: null };\n  if (inicio <= nodo.inicio && nodo.fin <= fin)\n    return { suma: nodo.suma, minimo: nodo.minimo };\n  propagarSegmento(nodo);\n  return combinarSegmentos(\n    leerSegmento(nodo.izq, inicio, fin),\n    leerSegmento(nodo.der, inicio, fin),\n  );\n}\n\nfunction prepararSegmentos(datos) {\n  const raiz = crearSegmentos(datos);\n  return {\n    sumar: (inicio, fin, delta) => sumarSegmento(raiz, inicio, fin, delta),\n    medir: (inicio, fin) => leerSegmento(raiz, inicio, fin),\n  };\n}\n\nfunction indiceDeTelemetria(lecturas) {\n  return new Map(\n    lecturas.map(([codigo, datos]) => [codigo, prepararSegmentos(datos)]),\n  );\n}\n\nfunction consultarTablero(nombres, conteos, prefijo, inicio, fin, limite) {\n  return sugerenciasTrie(nombres, prefijo, limite).map(([codigo, nombre]) => ({\n    codigo,\n    nombre,\n    medicion: conteos.get(codigo)?.medir(inicio, fin) ?? null,\n  }));\n}\n\nfunction tableroTesla(estaciones, lecturas, operaciones) {\n  const nombres = crearTrie(estaciones);\n  const conteos = indiceDeTelemetria(lecturas);\n  const respuestas = [];\n  for (const [tipo, clave, inicio, fin, valor] of operaciones) {\n    if (tipo === \"ajustar\") conteos.get(clave)?.sumar(inicio, fin, valor);\n    else\n      respuestas.push(\n        consultarTablero(nombres, conteos, clave, inicio, fin, valor),\n      );\n  }\n  return respuestas;\n}\n\nfunction listaVecinos(vertices, aristas, dirigida) {\n  const vecinos = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b] of aristas) {\n    vecinos.get(a).push(b);\n    if (!dirigida) vecinos.get(b).push(a);\n  }\n  return Array.from(vecinos);\n}\n\nfunction matrizVecinos(vertices, aristas, dirigida) {\n  const indices = new Map(vertices.map((v, i) => [v, i]));\n  const matriz = vertices.map(() => vertices.map(() => 0));\n  for (const [a, b] of aristas) {\n    matriz[indices.get(a)][indices.get(b)] = 1;\n    if (!dirigida) matriz[indices.get(b)][indices.get(a)] = 1;\n  }\n  return matriz;\n}\n\nfunction planoDeRed(vertices, aristas, dirigida) {\n  return {\n    lista: listaVecinos(vertices, aristas, dirigida),\n    matriz: matrizVecinos(vertices, aristas, dirigida),\n  };\n}\n\nfunction erroresDeRed(vertices, tramos) {\n  const vistos = new Set(),\n    errores = [];\n  vertices.forEach((v, i) => {\n    if (typeof v !== \"string\" || v.trim() === \"\" || vistos.has(v))\n      errores.push(\"vertice:\" + i);\n    else vistos.add(v);\n  });\n  tramos.forEach((t, i) => {\n    if (\n      !Array.isArray(t) ||\n      t.length !== 3 ||\n      !vistos.has(t[0]) ||\n      !vistos.has(t[1]) ||\n      !Number.isSafeInteger(t[2]) ||\n      t[2] < 0 ||\n      t[2] > 1000000\n    )\n      errores.push(\"tramo:\" + i);\n  });\n  return errores;\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\nfunction listarTramos(vertices, tramos) {\n  return Array.from(crearGrafo(vertices, tramos));\n}\n\nfunction importarRed(vertices, tramos) {\n  const errores = erroresDeRed(vertices, tramos);\n  return {\n    errores,\n    red: errores.length ? null : listarTramos(vertices, tramos),\n  };\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\nfunction contarParadas(vertices, tramos, origen) {\n  return Array.from(\n    buscarAnchura(crearGrafo(vertices, tramos), origen).distancia,\n  );\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\nfunction buscarRutaEnParadas(vertices, tramos, origen, destino) {\n  return rutaEnParadas(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction guiaDeParadas(vertices, tramos, origen, destino) {\n  const ruta = buscarRutaEnParadas(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, intermedias: Math.max(0, ruta.paradas - 1) } : null;\n}\n\nfunction buscarProfundidad(grafo) {\n  const estado = new Map(),\n    entrada = [],\n    salida = [],\n    grupos = [];\n  let ciclo = false;\n  for (const inicio of grafo.keys()) {\n    if (estado.has(inicio)) continue;\n    const grupo = [inicio],\n      pila = [[inicio, 0]];\n    entrada.push(inicio);\n    estado.set(inicio, 1);\n    while (pila.length) {\n      const marco = pila.at(-1);\n      const [u, i] = marco,\n        vecinos = grafo.get(u);\n      if (i === vecinos.length) {\n        estado.set(u, 2);\n        salida.push(u);\n        pila.pop();\n        continue;\n      }\n      marco[1]++;\n      const [w] = vecinos[i];\n      if (estado.get(w) === 1) ciclo = true;\n      if (estado.has(w)) continue;\n      estado.set(w, 1);\n      entrada.push(w);\n      grupo.push(w);\n      pila.push([w, 0]);\n    }\n    grupos.push(grupo);\n  }\n  return { entrada, salida, grupos, ciclo };\n}\nfunction trazarDirigida(vertices, tramos) {\n  const { entrada, salida, ciclo } = buscarProfundidad(\n    crearGrafo(vertices, tramos),\n  );\n  return { entrada, salida, ciclo };\n}\n\nfunction agruparSinDireccion(vertices, tramos) {\n  return buscarProfundidad(crearGrafo(vertices, tramos, false)).grupos;\n}\n\nfunction reporteDeRecorridos(vertices, tramos) {\n  const { ciclo } = trazarDirigida(vertices, tramos);\n  return { ciclo, componentes: agruparSinDireccion(vertices, tramos) };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction programaDeObras(vertices, aristas) {\n  const resultado = ordenarObras(vertices, aristas);\n  return { ...resultado, completo: resultado.bloqueadas.length === 0 };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\nfunction probarRelajacion(distancias, origen, destino, peso) {\n  const distancia = new Map(distancias),\n    anterior = new Map();\n  const mejoro = relajarCamino(distancia, anterior, origen, destino, peso);\n  return {\n    mejoro,\n    distancia: distancia.get(destino) ?? null,\n    anterior: anterior.get(destino) ?? null,\n  };\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\nfunction rutaRapida(vertices, tramos, origen, destino) {\n  return rutaConPrioridad(crearGrafo(vertices, tramos), origen, destino);\n}\n\nfunction itinerarioRapido(vertices, tramos, origen, destino) {\n  const ruta = rutaRapida(vertices, tramos, origen, destino);\n  return ruta ? { ...ruta, conexiones: ruta.camino.length - 1 } : null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction compararBusquedas(vertices, tramos, origen, destino, cotas) {\n  const normal = rutaRapida(vertices, tramos, origen, destino);\n  const { ruta } = rutaGuiada(vertices, tramos, origen, destino, cotas);\n  return {\n    costo: ruta?.costo ?? null,\n    diferencia: ruta && normal ? normal.visitados - ruta.visitados : null,\n  };\n}\n\nfunction matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  const costos = vertices.map((_, i) =>\n    vertices.map((_, j) => (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\n\nfunction costosPorTodos(vertices, tramos) {\n  const costos = matrizDeCostos(vertices, tramos);\n  for (let k = 0; k < vertices.length; k++) {\n    for (let i = 0; i < vertices.length; i++) {\n      if (costos[i][k] === null) continue;\n      for (let j = 0; j < vertices.length; j++) {\n        if (costos[k][j] === null) continue;\n        const propuesta = costos[i][k] + costos[k][j];\n        if (propuesta < (costos[i][j] ?? Infinity)) costos[i][j] = propuesta;\n      }\n    }\n  }\n  return costos;\n}\n\nfunction rutasPorPares(vertices, tramos, consultas) {\n  const costos = costosPorTodos(vertices, tramos);\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  return consultas.map(\n    ([u, v]) => costos[indice.get(u)]?.[indice.get(v)] ?? null,\n  );\n}\n",
+      "entrypoint": "rutasPorPares",
+      "cases": [
+        {
+          "name": "Origen, vuelta, ida y ausente",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "C",
+                8
+              ],
+              [
+                "A",
+                "B",
+                4
+              ],
+              [
+                "A",
+                "B",
+                0
+              ],
+              [
+                "B",
+                "C",
+                3
+              ]
+            ],
+            [
+              [
+                "A",
+                "A"
+              ],
+              [
+                "C",
+                "A"
+              ],
+              [
+                "A",
+                "C"
+              ],
+              [
+                "X",
+                "A"
+              ],
+              [
+                "A",
+                "X"
+              ]
+            ]
+          ],
+          "expected": [
+            0,
+            null,
+            3,
+            null,
+            null
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Lote vacío",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "C",
+                8
+              ],
+              [
+                "A",
+                "B",
+                4
+              ],
+              [
+                "A",
+                "B",
+                0
+              ],
+              [
+                "B",
+                "C",
+                3
+              ]
+            ],
+            []
+          ],
+          "expected": [],
+          "preserveArgs": true
+        },
+        {
+          "name": "Conserva costosPorTodos",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "C",
+                8
+              ],
+              [
+                "A",
+                "B",
+                4
+              ],
+              [
+                "A",
+                "B",
+                0
+              ],
+              [
+                "B",
+                "C",
+                3
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              0,
+              0,
+              3,
+              null
+            ],
+            [
+              null,
+              0,
+              3,
+              null
+            ],
+            [
+              null,
+              null,
+              0,
+              null
+            ],
+            [
+              null,
+              null,
+              null,
+              0
+            ]
+          ],
+          "preserveArgs": true,
+          "entrypoint": "costosPorTodos"
+        },
+        {
+          "name": "Conserva la entrega anterior",
+          "args": [
+            [
+              "A",
+              "X",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "X",
+                1
+              ],
+              [
+                "A",
+                "B",
+                2
+              ],
+              [
+                "B",
+                "C",
+                2
+              ],
+              [
+                "C",
+                "D",
+                2
+              ],
+              [
+                "A",
+                "D",
+                9
+              ]
+            ],
+            "A",
+            "D",
+            [
+              [
+                "A",
+                6
+              ],
+              [
+                "X",
+                8
+              ],
+              [
+                "B",
+                4
+              ],
+              [
+                "C",
+                2
+              ],
+              [
+                "D",
+                0
+              ]
+            ]
+          ],
+          "expected": {
+            "costo": 6,
+            "diferencia": 1
+          },
+          "preserveArgs": true,
+          "entrypoint": "compararBusquedas"
+        },
+        {
+          "name": "Conserva el tablero de estaciones y aforos",
+          "args": [
+            [
+              [
+                "N2",
+                "Norte"
+              ],
+              [
+                "N1",
+                "NOR"
+              ],
+              [
+                "N3",
+                "Nor"
+              ],
+              [
+                "L",
+                "León"
+              ]
+            ],
+            [
+              [
+                "N1",
+                [
+                  4,
+                  2,
+                  7
+                ]
+              ],
+              [
+                "N2",
+                [
+                  2,
+                  1,
+                  4
+                ]
+              ],
+              [
+                "L",
+                [
+                  8,
+                  6,
+                  5
+                ]
+              ]
+            ],
+            [
+              [
+                "consultar",
+                "no",
+                1,
+                3,
+                2
+              ],
+              [
+                "ajustar",
+                "N1",
+                1,
+                3,
+                3
+              ],
+              [
+                "consultar",
+                "no",
+                1,
+                3,
+                2
+              ]
+            ]
+          ],
+          "expected": [
+            [
+              {
+                "codigo": "N1",
+                "nombre": "NOR",
+                "medicion": {
+                  "suma": 9,
+                  "minimo": 2
+                }
+              },
+              {
+                "codigo": "N3",
+                "nombre": "Nor",
+                "medicion": null
+              }
+            ],
+            [
+              {
+                "codigo": "N1",
+                "nombre": "NOR",
+                "medicion": {
+                  "suma": 15,
+                  "minimo": 5
+                }
+              },
+              {
+                "codigo": "N3",
+                "nombre": "Nor",
+                "medicion": null
+              }
+            ]
+          ],
+          "preserveArgs": true,
+          "entrypoint": "tableroTesla"
+        },
+        {
+          "name": "Conserva el horario y la simulación del segundo checkpoint",
+          "args": [
+            [
+              [
+                "N",
+                "León"
+              ],
+              [
+                "S",
+                "LEÓN"
+              ],
+              [
+                "W",
+                "Oeste"
+              ]
+            ],
+            " León ",
+            [
+              [
+                "A",
+                "N",
+                1,
+                [
+                  3,
+                  2
+                ]
+              ],
+              [
+                "X",
+                "W",
+                0,
+                []
+              ],
+              [
+                "B",
+                "S",
+                4,
+                [
+                  2
+                ]
+              ]
+            ],
+            4,
+            4
+          ],
+          "expected": {
+            "codigos": [
+              "N",
+              "S"
+            ],
+            "horario": [
+              [
+                1,
+                "A"
+              ],
+              [
+                4,
+                "B"
+              ]
+            ],
+            "proxima": [
+              4,
+              "B"
+            ],
+            "eventos": [
+              [
+                1,
+                "A",
+                0
+              ],
+              [
+                4,
+                "B",
+                0
+              ],
+              [
+                4,
+                "A",
+                1
+              ]
+            ]
+          },
+          "preserveArgs": true,
+          "entrypoint": "servicioTesla"
+        }
+      ],
+      "explanation": "La matriz no necesita tener caminos en ambos sentidos.",
+      "hint": "Crea un índice por ID.",
+      "hints": [
+        "Crea un índice por ID.",
+        "Conserva cero usando ?? en la consulta."
+      ],
+      "retryFeedback": "Conserva cero usando ?? en la consulta.",
+      "learningStep": {
+        "project": "tesla-metro",
+        "phase": "integrar",
+        "label": "Integrar y depurar",
+        "input": "Recupera la entrega aprobada del paso anterior.",
+        "output": "Una entrega comprobada de rutasPorPares.",
+        "reflection": "Registra cuándo se invalidaría la tabla.",
+        "requires": [
+          "reescribir-operacion"
+        ],
+        "from": "algoritmia/gr-floyd/reescribir-operacion"
+      }
+    },
+    {
+      "id": "aplicar-otro-caso",
+      "type": "javascript",
+      "concept": "algoritmia.gr-floyd.vertices-intermedios",
+      "prompt": "Lista los demás barrios alcanzables desde la base con tiempo menor o igual al límite, en orden original.",
+      "starter": "",
+      "solution": "function matrizDeCostos(vertices, tramos) {\n  const indice = new Map(vertices.map((v, i) => [v, i]));\n  const costos = vertices.map((_, i) =>\n    vertices.map((_, j) => (i === j ? 0 : null)),\n  );\n  for (const [origen, destino, peso] of tramos) {\n    const i = indice.get(origen),\n      j = indice.get(destino);\n    costos[i][j] = Math.min(costos[i][j] ?? Infinity, peso);\n  }\n  return costos;\n}\nfunction costosPorTodos(vertices, tramos) {\n  const costos = matrizDeCostos(vertices, tramos);\n  for (let k = 0; k < vertices.length; k++) {\n    for (let i = 0; i < vertices.length; i++) {\n      if (costos[i][k] === null) continue;\n      for (let j = 0; j < vertices.length; j++) {\n        if (costos[k][j] === null) continue;\n        const propuesta = costos[i][k] + costos[k][j];\n        if (propuesta < (costos[i][j] ?? Infinity)) costos[i][j] = propuesta;\n      }\n    }\n  }\n  return costos;\n}\nfunction barriosACubrir(barrios, vias, base, limite) {\n  const fila = costosPorTodos(barrios, vias)[barrios.indexOf(base)];\n  if (!fila) return [];\n  return barrios.filter(\n    (b, i) => b !== base && fila[i] !== null && fila[i] <= limite,\n  );\n}\n",
+      "entrypoint": "barriosACubrir",
+      "cases": [
+        {
+          "name": "Incluye cero y el límite exacto",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "C",
+                8
+              ],
+              [
+                "A",
+                "B",
+                4
+              ],
+              [
+                "A",
+                "B",
+                0
+              ],
+              [
+                "B",
+                "C",
+                3
+              ]
+            ],
+            "A",
+            3
+          ],
+          "expected": [
+            "B",
+            "C"
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Dirección inversa",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "C",
+                8
+              ],
+              [
+                "A",
+                "B",
+                4
+              ],
+              [
+                "A",
+                "B",
+                0
+              ],
+              [
+                "B",
+                "C",
+                3
+              ]
+            ],
+            "C",
+            30
+          ],
+          "expected": [],
+          "preserveArgs": true
+        }
+      ],
+      "explanation": "No incluyas base ni conviertas null en cero al comparar.",
+      "hint": "Ubica la fila del origen.",
+      "hints": [
+        "Ubica la fila del origen.",
+        "Filtra ausentes antes de comparar el límite."
+      ],
+      "retryFeedback": "Filtra ausentes antes de comparar el límite.",
+      "followUp": {
+        "requires": [
+          "integrar-tesla"
+        ],
+        "reason": "Usa la misma idea en una situación distinta después de integrar tu entrega."
+      }
+    }
+  ],
+  "traceGame": {
+    "title": "Actualiza una matriz de escalas",
+    "brief": "A→B tiene enlaces de 4 y 0, B→C cuesta 3 y A→C cuesta 8. D está aislada.",
+    "rounds": [
+      {
+        "prompt": "¿Cuánto guardas en A→B al inicializar?",
+        "options": [
+          "0",
+          "4",
+          "null"
+        ],
+        "answer": 0,
+        "explanation": "Se conserva el enlace paralelo de menor coste."
+      },
+      {
+        "prompt": "¿Cuánto vale A→C al probar B?",
+        "options": [
+          "11",
+          "3",
+          "8"
+        ],
+        "answer": 1,
+        "explanation": "Suma los costes de los dos tramos disponibles."
+      },
+      {
+        "prompt": "Si C→B es null, ¿puedes pasar de C a A por B?",
+        "options": [
+          "Sí, null vale como camino gratis",
+          "Sí, si el camino de regreso a A cuesta 0",
+          "No"
+        ],
+        "answer": 2,
+        "explanation": "La falta de un trayecto descarta la propuesta."
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "MIT 6.006 · Floyd–Warshall",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/665523227a175e9e9ce26ea8d3e5b51c_MIT6_006S20_lec17.pdf"
+    }
+  ],
+  "coverage": {
+    "algoritmia.gr-floyd.todos-los-pares": {
+      "explanationExcerpt": "Una consulta calcula una pareja origen-destino. Para responder muchas sobre una red estable pode",
+      "assessmentIds": [
+        "pregunta-1",
+        "pregunta-3"
+      ]
+    },
+    "algoritmia.gr-floyd.vertices-intermedios": {
+      "explanationExcerpt": "El vértice k funciona como escala autorizada en una pasada. Cada par i,j elige el mejor coste en",
+      "assessmentIds": [
+        "pregunta-2",
+        "pregunta-4"
+      ]
+    }
+  },
+  "learningDesign": {
+    "assumptions": [
+      "Vértices distintos en el orden dado. Tramos válidos dirigidos con minutos enteros no negativos. Matriz[i][j] da el coste i→j y null indica que no existe ruta. Consultas con algún ID desconocido devuelven null."
+    ],
+    "workedExample": {
+      "problem": "A→B tiene enlaces de 4 y 0, B→C cuesta 3 y A→C cuesta 8. D está aislada.",
+      "reasoning": "Inicia A→B en 0. Cuando B se permite como escala, A→C recibe la propuesta 0+3 y mejora de 8 a 3.",
+      "result": "A→C cuesta 3. C→A es null. D→D sigue en cero."
+    },
+    "transferActivityIds": [
+      "aplicar-otro-caso"
+    ]
+  },
+  "technicalReview": {
+    "verifiedOn": "2026-11-28",
+    "reviewDue": "2027-05-05",
+    "technologyRefs": [
+      "foundations",
+      "web"
+    ],
+    "testedVersions": [],
+    "note": "JavaScript estándar. Se comprueban las cotas e invariantes dentro del modelo descrito.",
+    "policyDigest": "7c7141c8005c40a8134b3b9bfef79598ca2e4fbc751625f389198acb528c149d"
+  },
+  "learningProject": {
+    "id": "tesla-metro",
+    "name": "Tesla Metro",
+    "version": 1,
+    "increment": "Construir la matriz de Floyd–Warshall y consultarla respetando dirección, ceros y ausencia.",
+    "previous": "algoritmia/gr-astar/integrar-tesla",
+    "followUpIds": [
+      "aplicar-otro-caso"
+    ]
+  }
+}

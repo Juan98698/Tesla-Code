@@ -1,6 +1,6 @@
 # Algoritmia en JavaScript: ruta secuencial con proyecto acumulativo
 
-La edición JavaScript publica las primeras 48 lecciones de un mapa de 87. Taller, Análisis, Estructuras lineales y hash, Buscar y ordenar y Árboles y estructuras jerárquicas están disponibles. Los cuatro niveles siguientes, con 39 temas, siguen en preparación. La edición anterior de pseudocódigo y su laboratorio en Python siguen disponibles como archivo.
+La edición JavaScript publica las primeras 62 lecciones de un mapa de 87. Taller, Análisis, Estructuras lineales y hash, Buscar y ordenar, Árboles y estructuras jerárquicas y Grafos están disponibles. Los tres niveles siguientes, con 25 temas, siguen en preparación. La edición anterior de pseudocódigo y su laboratorio en Python siguen disponibles como archivo.
 
 ## 1. Decisión y alcance
 
@@ -8,7 +8,7 @@ La edición JavaScript publica las primeras 48 lecciones de un mapa de 87. Talle
 - **Entrada libre:** se recomienda Fundamentos con JavaScript. Las lecciones introducen o repasan la sintaxis que utilizan antes de pedir su aplicación. Algoritmia amplía contratos, pruebas, demostraciones y costes a medida que construye Tesla Metro.
 - **Secuencial:** 87 lecciones en 9 niveles. Cada una depende de la anterior y, cuando hace falta, de otras lecciones concretas (columna «Además requiere»).
 - **Proyecto acumulativo:** Tesla Metro, el motor de rutas de una ciudad que crece lección a lección.
-- **Interacción.** Las cinco últimas lecciones de Análisis y los bloques de Estructuras lineales y hash, Buscar y ordenar y Árboles y estructuras jerárquicas incluyen trazas interactivas con decisiones y código ejecutable. Los visualizadores y duelos del temario describen formatos previstos para el desarrollo posterior.
+- **Interacción.** Las cinco últimas lecciones de Análisis y los bloques de Estructuras lineales y hash, Buscar y ordenar, Árboles y estructuras jerárquicas y Grafos incluyen trazas interactivas con decisiones y código ejecutable. Los visualizadores y duelos del temario describen formatos previstos para el desarrollo posterior.
 
 ## 2. Principios para no dejar vacíos
 
@@ -104,6 +104,27 @@ La primera entrega recupera el archivo del catálogo y conserva en el código nu
 | Checkpoint de autocompletado | Trie para nombres y árbol de segmentos por código                       | Presentar mediciones actualizables de estaciones y trasladar el patrón a salas de biblioteca     |
 
 La primera práctica recupera la entrega del simulador y conserva `servicioTesla` con sus dependencias. La profundización de árboles B se guarda aparte. El tercer checkpoint recupera el código de Árbol de segmentos y continúa desde ahí hacia Grafos. Las lecciones distinguen el orden de las claves, el estado de los agregados y el coste según el modelo. [MIT 6.006, AVL](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/resources/mit6_006s20_lec7/), [Fenwick, frecuencias acumuladas](https://doi.org/10.1002/SPE.4380240306), [PostgreSQL 18, índices B-tree](https://www.postgresql.org/docs/18/btree.html).
+
+### Correspondencia de Grafos
+
+| Lección             | Conceptos y práctica guiada                                      | Entrega y aplicación independiente                                                       |
+| ------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Modelo del grafo    | Vértices, aristas dirigidas y no dirigidas, listas y matrices    | Representar salidas de estaciones y localizar lugares sin pasillos salientes en un museo |
+| Construir la red    | Pesos, servicios paralelos y validación antes de crear la red    | Importar estaciones y revisar filas de traslados                                         |
+| BFS                 | Cola por niveles, saltos y cadena de predecesores                | Guiar un viaje por cantidad de paradas y medir cambios de sala                           |
+| DFS                 | Marcos de pila, orden de entrada y salida, componentes y ciclos  | Inspeccionar sectores y medir grupos de edificios conectados                             |
+| Orden topológico    | Grados de entrada, DAG y orden de Kahn                           | Programar obras y separar recetas preparables                                            |
+| Dijkstra            | Relajación, coste no negativo y candidatos obsoletos             | Guiar un itinerario por minutos y calcular la demora de un reparto                       |
+| Bellman–Ford        | Pesos negativos, pasadas y propagación desde ciclos alcanzables  | Diagnosticar descuentos y clasificar tarifas. Profundización opcional                    |
+| A*                  | Cota admisible, consistencia y prioridades g+h                   | Contrastar extracciones y verificar una ruta de rescate con respaldo                     |
+| Floyd–Warshall      | Matriz dirigida, ausencia, mínimos paralelos y escalas           | Responder un lote de consultas y delimitar cobertura por tiempo                          |
+| Expansión mínima    | Propiedad del corte, Kruskal con Union-Find y Prim con montículo | Auditar coste de cableado y diagnosticar conectividad de fibra                           |
+| Componentes fuertes | Regreso mutuo, grafo transpuesto, Kosaraju y Tarjan              | Contrastar particiones e identificar talleres de ida y regreso                           |
+| Flujo               | Capacidad residual, cuello, reversión y certificado por corte    | Medir capacidad de pasajeros y calcular reparto por canales                              |
+| Emparejamiento      | Compatibilidad bipartita, cardinalidad y caminos alternantes     | Asignar cuadrillas y calcular reservas simultáneas. Profundización opcional              |
+| Planificador        | Cierre de vértices, itinerarios, capacidad y orden de obras      | Integrar las consultas de Tesla Metro y elaborar un mapa de evacuación                   |
+
+El cuarto checkpoint parte de flujo. Las dos profundizaciones conservan sus entregas fuera de la cadena obligatoria. Los ejercicios del tronco recuperan el archivo anterior y comprueban los contratos del tablero y del servicio. Los pesos de viaje, las capacidades y las dependencias se modelan en consultas distintas. [MIT 6.006, recorridos y Dijkstra](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/lecture-notes/), [UC Berkeley CS 188, A* y consistencia](https://www-inst.eecs.berkeley.edu/~cs188/fa23/assets/notes/cs188-fa23-note03.pdf), [Edmonds y Karp, flujo máximo](https://doi.org/10.1145/321694.321699).
 
 ## 4. Proyecto acumulativo: Tesla Metro
 
@@ -322,4 +343,4 @@ El temario posterior contempla métodos de conjuntos, iteradores, arreglos tipad
    - Tanda 7: JavaScript real, Dominio y entrega (13).
 7. **Riesgo principal:** que los visualizadores se conviertan en el cuello de botella. Se mitiga con un motor único de pasos (estado, paso siguiente, retroceso) reutilizado por todos.
 
-El siguiente bloque previsto es Grafos. La revisión docente independiente y el piloto con estudiantes quedan pendientes.
+El siguiente bloque previsto empieza con Programación dinámica. La revisión docente independiente y el piloto con estudiantes quedan pendientes.

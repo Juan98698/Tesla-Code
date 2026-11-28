@@ -56,6 +56,20 @@ const PUBLISHED = [
   'ar-segmentos',
   'ar-b',
   'tm-cp3',
+  'gr-modelo',
+  'gr-ciudad',
+  'gr-bfs',
+  'gr-dfs',
+  'gr-topo',
+  'gr-dijkstra',
+  'gr-bellman',
+  'gr-astar',
+  'gr-floyd',
+  'gr-mst',
+  'gr-scc',
+  'gr-flujo',
+  'gr-bipartito',
+  'tm-cp4',
 ];
 const withTransfer = PUBLISHED.slice(9);
 const loadLesson = (id) => read(`content/lessons/algoritmia/${id}.json`);
@@ -179,6 +193,93 @@ const solutionFor = (lesson, activity, fn) =>
   new Function(
     loadLesson(lesson).activities.find((item) => item.id === activity).solution + '\nreturn ' + fn,
   )();
+
+test('Floyd–Warshall, Dijkstra y A* coinciden con los costes de caminos simples', () => {
+  const { costosPorTodos, rutaRapida, rutaGuiada } = solutionFor(
+    'gr-floyd',
+    'integrar-tesla',
+    '({ costosPorTodos, rutaRapida, rutaGuiada })',
+  );
+  const vertices = ['A', 'B', 'C'];
+  const posibles = vertices.flatMap((u) =>
+    vertices.filter((v) => v !== u).map((v, i) => [u, v, i === 0 ? 0 : 3]),
+  );
+  for (let mascara = 0; mascara < 2 ** posibles.length; mascara++) {
+    const tramos = posibles.filter((_, i) => mascara & (1 << i));
+    const matriz = costosPorTodos(vertices, tramos);
+    for (const [i, origen] of vertices.entries()) {
+      for (const [j, destino] of vertices.entries()) {
+        const cotas = vertices.map((u) => {
+          let minimo = Infinity;
+          function recorrer(v, camino, costo) {
+            if (v === destino) {
+              minimo = Math.min(minimo, costo);
+              return;
+            }
+            for (const [desde, hasta, peso] of tramos) {
+              if (desde === v && !camino.includes(hasta)) {
+                recorrer(hasta, [...camino, hasta], costo + peso);
+              }
+            }
+          }
+          recorrer(u, [u], 0);
+          return [u, Number.isFinite(minimo) ? minimo : 10];
+        });
+        const esperado = cotas[i][1] === 10 ? null : cotas[i][1];
+        assert.equal(matriz[i][j], esperado);
+        assert.equal(rutaRapida(vertices, tramos, origen, destino)?.costo ?? null, esperado);
+        const guiada = rutaGuiada(vertices, tramos, origen, destino, cotas);
+        assert.equal(guiada.heuristicaValida, true);
+        assert.equal(guiada.ruta?.costo ?? null, esperado);
+      }
+    }
+  }
+});
+
+test('Kosaraju y Tarjan forman exactamente los grupos con regreso mutuo', () => {
+  const { kosaraju, tarjan } = solutionFor('gr-scc', 'integrar-tesla', '({ kosaraju, tarjan })');
+  const vertices = ['A', 'B', 'C'];
+  const posibles = vertices.flatMap((u) => vertices.filter((v) => v !== u).map((v) => [u, v, 1]));
+  for (let mascara = 0; mascara < 2 ** posibles.length; mascara++) {
+    const tramos = posibles.filter((_, i) => mascara & (1 << i));
+    const alcanza = (u, v) =>
+      u === v ||
+      tramos.some(([a, b]) => a === u && b === v) ||
+      tramos.some(([a, b]) => a === u && tramos.some(([c, d]) => c === b && d === v));
+    const esperado = vertices
+      .map((u) => vertices.filter((v) => alcanza(u, v) && alcanza(v, u)))
+      .filter((grupo, i) => grupo[0] === vertices[i]);
+    assert.deepEqual(kosaraju(vertices, tramos), esperado);
+    assert.deepEqual(tarjan(vertices, tramos), esperado);
+  }
+});
+
+test('el flujo y su certificado coinciden con el mínimo entre todos los cortes pequeños', () => {
+  const informeCapacidad = solutionFor('gr-flujo', 'integrar-tesla', 'informeCapacidad');
+  const vertices = ['S', 'A', 'B', 'T'];
+  const posibles = [
+    ['S', 'A', 2],
+    ['S', 'A', 1],
+    ['S', 'B', 1],
+    ['A', 'B', 2],
+    ['B', 'A', 1],
+    ['A', 'T', 1],
+    ['B', 'T', 2],
+  ];
+  for (let mascara = 0; mascara < 2 ** posibles.length; mascara++) {
+    const tramos = posibles.filter((_, i) => mascara & (1 << i));
+    const corte = (lado) =>
+      tramos.reduce((suma, [u, v, c]) => suma + (lado.includes(u) && !lado.includes(v) ? c : 0), 0);
+    const minimo = Math.min(...[['S'], ['S', 'A'], ['S', 'B'], ['S', 'A', 'B']].map(corte));
+    const informe = informeCapacidad(vertices, tramos, 'S', 'T');
+    assert.ok(informe.alcanzables.includes('S'));
+    assert.ok(!informe.alcanzables.includes('T'));
+    assert.equal(informe.valor, minimo);
+    assert.equal(informe.corte, minimo);
+    assert.equal(corte(informe.alcanzables), minimo);
+    assert.equal(informe.certificado, true);
+  }
+});
 
 test('el coste agregado concuerda con las copias de un buffer real y respeta la cota al duplicar', () => {
   const resumir = solutionFor('an-amortizado', 'implementar-crecimiento', 'resumirAltas');
