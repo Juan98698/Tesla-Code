@@ -859,3 +859,13 @@ La ficha propia reúne definición, ejemplo razonado, error frecuente y una vari
 El Laboratorio carga las fichas especializadas solo al seleccionarlas. Los enlaces anteriores resuelven al concepto correspondiente y el código de sus borradores históricos se puede copiar desde la ficha. Los borradores de práctica y las predicciones se guardan con claves de consulta. El enlace a la lección pasa por el mismo control secuencial de Fundamentos.
 
 La suite de temas comprueba teclado, búsqueda, consola, lectura, recarga, estado de la ruta y accesibilidad automática en Chromium a 1440, 390 y 320 px. La suite del Laboratorio pasa a 1280 y 320 px e incluye filtros, intentos y progreso compartido. Quedan pendientes la revisión docente independiente y el piloto con principiantes.
+
+## Práctica con datos variables en el Laboratorio de JavaScript
+
+Se revisaron 52 fichas de variables, condiciones, ciclos, funciones, arreglos, POO y SOLID. Se agregaron 50 ejemplos ejecutables y 12 actividades. Se reforzaron seis actividades existentes con variantes de entrada, estado final, método requerido o comportamiento de una dependencia. El catálogo conserva las 144 fichas, los 18 bloques, los IDs, las direcciones y las referencias a las 78 lecciones.
+
+El cortocircuito se explica antes de validar una entrada ausente. `map` se consulta antes de compararlo con `forEach`. El trabajo con referencias a objetos se explica después de introducir los arreglos y los objetos. El [registro editorial](javascript-learning-topics.md#profundización-de-los-fundamentos) localiza los ejemplos y las prácticas de cada familia.
+
+La comprobación automatizada ejecuta los 142 ejemplos de consola y las 19 actividades de las fichas propias. Los casos de regresión rechazan números fijos en `let`, turnos fijos en `for`, recorridos ajenos al método requerido en `map` y respuestas que omiten o duplican la llamada al colaborador en SOLID. Quedan pendientes la revisión docente independiente y el piloto con principiantes.
+
+La suite de cobertura aprobó 328 pruebas y verificó los mínimos por archivo en los 59 módulos de aplicación. La consulta pasó en Chromium a 1440, 390 y 320 px, incluido el rechazo de una salida fija y la aceptación de la reasignación en móvil. La suite del Laboratorio pasó a 1280 y 320 px. También pasaron la compilación, el formato, la validación del contenido y la comprobación local de la política técnica.

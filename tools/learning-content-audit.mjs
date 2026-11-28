@@ -8,7 +8,7 @@ export function conceptCatalogErrors(catalog, route, guides) {
   const topics = topicIndex(catalog);
   const visited = new Set();
   const byId = new Map(topics.map((topic) => [topic.id, topic]));
-  const guideIds = new Set(guides.map((guide) => guide.id));
+  const remainingGuides = new Map(guides.map((guide) => [guide.id, guide]));
   const groups = new Set();
   const text = (value) => typeof value === 'string' && value.trim().length > 0;
   const slug = (value) => typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value);
@@ -34,7 +34,14 @@ export function conceptCatalogErrors(catalog, route, guides) {
       errors.push('Bases fuera de secuencia: ' + id);
     visited.add(id);
     if (topic.guide) {
-      if (!guideIds.delete(id) || body) errors.push('Ficha de consulta inválida: ' + id);
+      const guide = remainingGuides.get(id);
+      if (!guide || body) errors.push('Ficha de consulta inválida: ' + id);
+      for (const requirement of guide?.requires ?? []) {
+        const base = catalog.aliases[requirement] ?? requirement;
+        if (base === id || !visited.has(base))
+          errors.push('Base de ficha especializada fuera de secuencia: ' + id + ' → ' + base);
+      }
+      remainingGuides.delete(id);
       continue;
     }
     if (
@@ -50,9 +57,25 @@ export function conceptCatalogErrors(catalog, route, guides) {
       !body.sources.every((item) => item.url?.startsWith('https://') && text(item.title))
     )
       errors.push('Ficha sin teoría, práctica, ejemplo completo o fuente: ' + id);
+    const exampleIds = new Set([body?.example?.id ?? id + '-example']);
+    for (const example of body?.examples ?? []) {
+      if (
+        !slug(example.id) ||
+        exampleIds.has(example.id) ||
+        !text(example.title) ||
+        !text(example.code) ||
+        !text(example.explanation) ||
+        (typeof example.stdout !== 'string' && !example.sample) ||
+        (example.environment === 'local' && !text(example.environmentNote))
+      )
+        errors.push('Ejemplo complementario inválido o repetido: ' + id + '/' + example.id);
+      exampleIds.add(example.id);
+    }
   }
-  if (guideIds.size)
-    errors.push('Fichas de consulta anteriores ausentes: ' + [...guideIds].join(', '));
+  if (remainingGuides.size)
+    errors.push(
+      'Fichas de consulta anteriores ausentes: ' + [...remainingGuides.keys()].join(', '),
+    );
   for (const [alias, target] of Object.entries(catalog.aliases))
     if (!published.has(alias) || byId.get(target)?.reference !== alias)
       errors.push('Redirección inválida: ' + alias);

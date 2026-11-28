@@ -117,6 +117,22 @@ try {
     await repair.locator('.code-editor').fill(map.body.guided.solution);
     await repair.getByRole('button', { name: 'Comprobar ejercicio' }).click();
     await repair.locator('.practice-feedback.ok').waitFor();
+    if (width === 390) {
+      await search.fill('let');
+      await page.locator('nav[data-topic-nav] a[data-topic="let"]').click();
+      const activity = page.locator('[data-topic-exercise="let-guided"]');
+      const editor = activity.locator('.code-editor');
+      const check = activity.getByRole('button', { name: 'Comprobar ejercicio' });
+      await editor.fill('const inicial = 4;\nconst llegada = 2;\nlet cajas = 6;\nconsole.log(6);');
+      await check.click();
+      await activity.locator('.practice-feedback.bad').waitFor();
+      const boxes = concepts.groups
+        .flatMap((group) => group.topics)
+        .find((topic) => topic.id === 'let');
+      await editor.fill(boxes.body.guided.solution);
+      await check.click();
+      await activity.locator('.practice-feedback.ok').waitFor();
+    }
     if (width === 1440) {
       for (const [query, id, output] of [
         ['encapsulacion', 'encapsulacion', 'true true false\n0\n'],

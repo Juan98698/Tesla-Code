@@ -119,41 +119,101 @@ test('the concept catalogue is sequential, covers every published lesson and has
   assert.equal(accessState(route, 'js-decisiones', new Set()).status, 'locked');
   assert.equal(JSON.stringify(route), before);
   const broken = structuredClone(concepts);
+  const methods = broken.groups.find((group) => group.id === 'metodos-de-arreglos').topics;
+  const mapIndex = methods.findIndex((topic) => topic.id === 'map');
+  const forEachIndex = methods.findIndex((topic) => topic.id === 'consulta-for-each');
+  [methods[mapIndex], methods[forEachIndex]] = [methods[forEachIndex], methods[mapIndex]];
+  const lookup = methods[mapIndex];
+  lookup.requires = lookup.requires.filter((base) => base !== 'map');
+  const { examples } = methods[forEachIndex].body;
+  examples.push(examples[0]);
   broken.groups[0].topics[0].requires.push('solid-dip');
   delete broken.groups[0].topics[0].body.experiment;
   delete broken.aliases['js-cambios-con-let'];
   broken.aliases['js-datos-con-const'] = 'let';
   const errors = conceptCatalogErrors(broken, route, catalog.guides);
   assert.ok(errors.some((error) => /fuera de secuencia/.test(error)));
+  assert.ok(
+    errors.includes('Base de ficha especializada fuera de secuencia: consulta-for-each → map'),
+  );
+  assert.ok(errors.includes('Ejemplo complementario inválido o repetido: map/map-contraste'));
   assert.ok(errors.some((error) => /Ficha sin teoría/.test(error)));
   assert.ok(errors.some((error) => /sin concepto de referencia/.test(error)));
   assert.ok(errors.some((error) => /Redirección inválida/.test(error)));
   assert.ok(guideErrors([{ id: route.lessons[0].id, after: 'missing' }], route).length >= 8);
 });
 
-test('new runnable examples and guided practice agree with the JavaScript evaluator', async () => {
+const runTopicCase = (activity, code, item) =>
+  runJavaScriptAsync(code, item, false, activity.entrypoint, activity.bindings, activity.syntax);
+
+test('runnable examples and all concept activities agree with the JavaScript evaluator', async () => {
   let checked = 0;
   for (const { body, id } of topicIndex(concepts)) {
-    if (!body || body.example.environment === 'local') continue;
-    const example = body.example;
-    const result = await runJavaScriptAsync(
-      example.code,
-      example.sample ?? { name: id, stdout: example.stdout, stdin: example.stdin },
-      false,
-      example.sample?.entrypoint,
-    );
-    assert.equal(result.result.passed, true, id + ': ' + JSON.stringify(result.result));
-    checked++;
-    if (!body.guided) continue;
-    let needsRepair = false;
-    for (const item of body.guided.cases) {
-      const run = (code) => runJavaScriptAsync(code, item, false, body.guided.entrypoint);
-      assert.equal((await run(body.guided.solution)).result.passed, true, id);
-      needsRepair ||= !(await run(body.guided.starter)).result.passed;
+    if (!body) continue;
+    for (const example of [body.example, ...(body.examples ?? [])]) {
+      if (example.environment === 'local') continue;
+      const { result } = await runJavaScriptAsync(
+        example.code,
+        example.sample ?? { name: id, stdout: example.stdout, stdin: example.stdin },
+        false,
+        example.sample?.entrypoint,
+      );
+      assert.equal(result.passed, true, (example.id ?? id) + ': ' + JSON.stringify(result));
+      checked++;
     }
-    assert.equal(needsRepair, true, id);
+    for (const activity of [body.guided, body.bug, body.challenge, ...(body.practices ?? [])]) {
+      if (!activity) continue;
+      let needsRepair = false;
+      for (const item of activity.cases) {
+        const { result } = await runTopicCase(activity, activity.solution, item);
+        assert.equal(result.passed, true, id + ': ' + JSON.stringify(result));
+        if (!needsRepair) {
+          needsRepair = !(await runTopicCase(activity, activity.starter, item)).result.passed;
+        }
+      }
+      assert.equal(needsRepair, true, id + ': el código inicial ya cumple todo el contrato');
+    }
   }
-  assert.ok(checked > 80);
+  assert.ok(checked >= 140);
+});
+
+test('checking a concept rejects static answers, wrong traversal and faked collaborator responses', async () => {
+  const byId = new Map(topicIndex(concepts).map((topic) => [topic.id, topic.body]));
+  const fixed = {
+    let: 'const inicial = 4; const llegada = 2; let cajas = 6; console.log(6);',
+    for: 'const primero = 1; const ultimo = 4; for (let t = 1; t <= 4; t++) console.log(t);',
+  };
+  for (const [id, code] of Object.entries(fixed)) {
+    const activity = byId.get(id).guided;
+    const [original, variant] = activity.cases;
+    assert.equal((await runTopicCase(activity, code, original)).result.passed, true, id);
+    assert.equal((await runTopicCase(activity, code, variant)).result.passed, false, id);
+  }
+
+  const map = byId.get('map').guided;
+  assert.throws(
+    () =>
+      prepareBindingCases(
+        'function convertir(datos) { const salida = []; for (const n of datos) salida.push(n * 60); return salida; }',
+        map.cases,
+        map.bindings,
+        map.syntax,
+      ),
+    /Aplica los métodos del contrato: map/,
+  );
+
+  const dip = byId.get('solid-dip').guided;
+  const callsTwice = dip.solution.replace(
+    'return guardar(nombre);',
+    'guardar(nombre); return guardar(nombre);',
+  );
+  const ignoresResponse = dip.solution.replace(
+    'return guardar(nombre);',
+    'guardar(nombre); return "Guardado " + nombre;',
+  );
+  for (const code of [callsTwice, ignoresResponse]) {
+    assert.equal((await runTopicCase(dip, code, dip.cases[0])).result.passed, false);
+  }
 });
 
 test('every guide links its practical contract, operation training and independent application', () => {
@@ -473,7 +533,8 @@ test('lesson redirects open the new concept and preserve the previous editable w
   assert.equal(location.hash, topicHref('let'));
   assert.match(root.querySelector('article > h2').textContent, /let y reasignación/);
   assert.ok(root.querySelector('.topic-walkthrough'));
-  assert.equal(root.querySelectorAll('[data-topic-exercise]').length, 1);
+  assert.ok(root.querySelector('[data-topic-exercise="let-guided"]'));
+  assert.ok(root.querySelector('[data-topic-exercise="let-challenge"]'));
   assert.ok(root.querySelector('#lesson').textContent.includes('visitas = visitas + 1'));
   assert.ok(
     root.querySelector('article').textContent.includes('Borradores de la consulta anterior'),
