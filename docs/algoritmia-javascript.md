@@ -1,6 +1,6 @@
 # Algoritmia en JavaScript: ruta secuencial con proyecto acumulativo
 
-La edición JavaScript publica las primeras 62 lecciones de un mapa de 87. Taller, Análisis, Estructuras lineales y hash, Buscar y ordenar, Árboles y estructuras jerárquicas y Grafos están disponibles. Los tres niveles siguientes, con 25 temas, siguen en preparación. La edición anterior de pseudocódigo y su laboratorio en Python siguen disponibles como archivo.
+La edición JavaScript publica las primeras 67 lecciones de un mapa de 87. Taller, Análisis, Estructuras lineales y hash, Buscar y ordenar, Árboles y estructuras jerárquicas y Grafos están disponibles. Estrategias de diseño comienza con cinco lecciones de Programación dinámica. Quedan 20 temas en preparación. La edición anterior de pseudocódigo y su laboratorio en Python siguen disponibles como archivo.
 
 ## 1. Decisión y alcance
 
@@ -8,7 +8,7 @@ La edición JavaScript publica las primeras 62 lecciones de un mapa de 87. Talle
 - **Entrada libre:** se recomienda Fundamentos con JavaScript. Las lecciones introducen o repasan la sintaxis que utilizan antes de pedir su aplicación. Algoritmia amplía contratos, pruebas, demostraciones y costes a medida que construye Tesla Metro.
 - **Secuencial:** 87 lecciones en 9 niveles. Cada una depende de la anterior y, cuando hace falta, de otras lecciones concretas (columna «Además requiere»).
 - **Proyecto acumulativo:** Tesla Metro, el motor de rutas de una ciudad que crece lección a lección.
-- **Interacción.** Las cinco últimas lecciones de Análisis y los bloques de Estructuras lineales y hash, Buscar y ordenar, Árboles y estructuras jerárquicas y Grafos incluyen trazas interactivas con decisiones y código ejecutable. Los visualizadores y duelos del temario describen formatos previstos para el desarrollo posterior.
+- **Interacción.** Las cinco últimas lecciones de Análisis y los bloques de Estructuras lineales y hash, Buscar y ordenar, Árboles y estructuras jerárquicas, Grafos y Programación dinámica incluyen trazas interactivas con decisiones y código ejecutable. Los visualizadores y duelos del temario describen formatos previstos para el desarrollo posterior.
 
 ## 2. Principios para no dejar vacíos
 
@@ -125,6 +125,18 @@ La primera práctica recupera la entrega del simulador y conserva `servicioTesla
 | Planificador        | Cierre de vértices, itinerarios, capacidad y orden de obras      | Integrar las consultas de Tesla Metro y elaborar un mapa de evacuación                   |
 
 El cuarto checkpoint parte de flujo. Las dos profundizaciones conservan sus entregas fuera de la cadena obligatoria. Los ejercicios del tronco recuperan el archivo anterior y comprueban los contratos del tablero y del servicio. Los pesos de viaje, las capacidades y las dependencias se modelan en consultas distintas. [MIT 6.006, recorridos y Dijkstra](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/lecture-notes/), [UC Berkeley CS 188, A* y consistencia](https://www-inst.eecs.berkeley.edu/~cs188/fa23/assets/notes/cs188-fa23-note03.pdf), [Edmonds y Karp, flujo máximo](https://doi.org/10.1145/321694.321699).
+
+### Correspondencia de Programación dinámica
+
+| Lección           | Conceptos y práctica guiada                                                | Entrega y aplicación independiente                                                 |
+| ----------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Divide y vencerás | Casos base, intervalos sin solapamiento, combinación y consultas repetidas | Integrar picos de aforo con el planificador y contar alertas de un invernadero     |
+| DP I              | Estado, recurrencia, memoización, tabulación y desempate                   | Reconstruir un itinerario de revisión y contar recorridos por una escalera         |
+| DP II             | Mochila 0/1, cambio ilimitado, presupuesto máximo y pago exacto            | Recuperar obras y monedas, y calcular el mínimo de compras de paquetes de créditos |
+| DP III            | Prefijos para LCS, extremos para LIS y edición por puntos de código        | Auditar registros y calcular las retiradas para alinear dos procedimientos         |
+| DP IV             | Rejillas con cierres, cortes de intervalos y tabulación de una fila        | Preparar una inspección y contar rutas que esquivan obstáculos en un huerto        |
+
+La introducción recupera el cuarto checkpoint. La práctica extrae `planificadorTesla` y sus dependencias; las integraciones del bloque vuelven a comprobar su contrato de cierres y capacidad. Las entregas anteriores se pueden recuperar desde sus lecciones. Programación dinámica I sigue inmediatamente a la introducción. Backtracking, voraces y Huffman conservan sus identificadores en la parte siguiente del nivel. [MIT 6.006, estados y reconstrucción](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/28461a74f81101874a13d9679a40584d_MIT6_006S20_lec16.pdf), [MIT 6.006, mochila, edición e intervalos](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/06fe52fd13d711cb32dd0e5c6c8f0980_MIT6_006F11_lec21_orig.pdf).
 
 ## 4. Proyecto acumulativo: Tesla Metro
 
@@ -265,18 +277,18 @@ _Elegir la técnica correcta según la estructura del problema._
 
 | #   | Lección                                                  | Conceptos que enseña                                                                 | Formato                    | Además requiere |
 | --- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------- | --------------- |
-| 63  | Divide y vencerás y memoización                          | subproblemas, combinación, memoria de resultados                                     | Traza-juego                | #9              |
-| 64  | Backtracking y poda                                      | árbol de decisiones, poda, permutaciones y N reinas                                  | Visualizador · Traza-juego | —               |
-| 65  | Algoritmos voraces y su demostración                     | elección local, argumento de intercambio, selección de actividades                   | Traza-juego                | #38             |
-| 66  | Huffman y compresión                                     | código de prefijo, árbol de Huffman, razón de compresión                             | Visualizador · Duelo       | #34, #65        |
-| 67  | Programación dinámica I: recordar subproblemas           | subproblemas superpuestos, memoización, tabulación                                   | Visualizador · Traza-juego | #63             |
-| 68  | Programación dinámica II: mochila y monedas              | mochila 0/1, cambio de monedas, reconstrucción de la solución                        | Visualizador · Traza-juego | —               |
-| 69  | Programación dinámica III: secuencias                    | subsecuencia común más larga, subsecuencia creciente más larga, distancia de edición | Visualizador · Duelo       | —               |
-| 70  | Programación dinámica IV: rejillas, intervalos y memoria | DP en rejillas, DP sobre intervalos, reducir memoria                                 | Traza-juego                | —               |
-| 71  | Bits y aritmética modular                                | máscaras de bits, exponenciación rápida, MCD, criba de primos, BigInt                | Traza-juego                | —               |
+| 63  | Divide y vencerás y memoización                          | subproblemas, combinación, memoria de resultados                                     | Traza-juego · Consola      | #9              |
+| 64  | Programación dinámica I: recordar subproblemas           | subproblemas superpuestos, memoización, tabulación                                   | Traza-juego · Consola      | —               |
+| 65  | Programación dinámica II: mochila y monedas              | mochila 0/1, cambio de monedas, reconstrucción de la solución                        | Traza-juego · Consola      | —               |
+| 66  | Programación dinámica III: secuencias                    | subsecuencia común más larga, subsecuencia creciente más larga, distancia de edición | Traza-juego · Consola      | —               |
+| 67  | Programación dinámica IV: rejillas, intervalos y memoria | DP en rejillas, DP sobre intervalos, reducir memoria                                 | Traza-juego · Consola      | —               |
+| 68  | Backtracking y poda                                      | árbol de decisiones, poda, permutaciones y N reinas                                  | Visualizador · Traza-juego | #63             |
+| 69  | Algoritmos voraces y su demostración                     | elección local, argumento de intercambio, selección de actividades                   | Traza-juego                | #38             |
+| 70  | Huffman y compresión                                     | código de prefijo, árbol de Huffman, razón de compresión                             | Visualizador · Duelo       | #34             |
+| 71  | Bits y aritmética modular                                | máscaras de bits, exponenciación rápida, MCD, criba de primos, BigInt                | Traza-juego                | #67             |
 | 72  | Aleatorización y estructuras probabilísticas             | Fisher–Yates, muestreo por reservorio, Monte Carlo, filtro de Bloom                  | Visualizador · Duelo       | #22             |
 | 73  | Aproximación y heurísticas                               | aproximación, vecino más cercano, 2-opt, búsqueda local                              | Visualizador · Duelo       | #54             |
-| 74  | Checkpoint 5: optimizar la red                           | integración de estrategias, presupuesto, recorrido de inspección                     | Propiedades y proyecto     | #68, #73, #58   |
+| 74  | Checkpoint 5: optimizar la red                           | integración de estrategias, presupuesto, recorrido de inspección                     | Propiedades y proyecto     | #65, #58        |
 
 ### Nivel 8: Algoritmos en JavaScript real (8 lecciones)
 
@@ -343,4 +355,4 @@ El temario posterior contempla métodos de conjuntos, iteradores, arreglos tipad
    - Tanda 7: JavaScript real, Dominio y entrega (13).
 7. **Riesgo principal:** que los visualizadores se conviertan en el cuello de botella. Se mitiga con un motor único de pasos (estado, paso siguiente, retroceso) reutilizado por todos.
 
-El siguiente bloque previsto empieza con Programación dinámica. La revisión docente independiente y el piloto con estudiantes quedan pendientes.
+La siguiente lección prevista es Backtracking y poda. La revisión docente independiente y el piloto con estudiantes quedan pendientes.

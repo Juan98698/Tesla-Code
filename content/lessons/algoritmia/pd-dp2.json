@@ -1,0 +1,1062 @@
+{
+  "id": "pd-dp2",
+  "outcome": "Modelar selección 0/1 y cambio ilimitado, comprobar sus diferencias y reconstruir qué proyectos o monedas eligió el algoritmo.",
+  "requiresConcepts": [
+    "algoritmia.pd-dp1.subproblemas-superpuestos",
+    "algoritmia.pd-dp1.memoizacion",
+    "algoritmia.pd-dp1.tabulacion"
+  ],
+  "html": "<h3>Misión de Tesla Metro</h3><p>Elige proyectos de accesibilidad con un presupuesto y prepara un pago exacto en el punto de recaudo.</p><p>Hasta 80 mejoras [id,costo,beneficio] con códigos únicos, costes enteros positivos y beneficios enteros no negativos de máximo 1 000 000. Presupuesto e importe entre 0 y 2 048. Monedas de valor entero positivo, con cantidad ilimitada. Si empatan dos selecciones, omite la última mejora cuando ambas opciones dan igual beneficio. En cambio, al reconstruir prueba las denominaciones en orden de entrada.</p>\n<h3>Mochila 0/1</h3><p>En mochila 0/1 cada mejora se elige una vez o se descarta. El estado B(i,s) es el mayor beneficio posible con las primeras i mejoras y un saldo máximo s. La fila B(0,s) vale cero, porque no hay mejoras. Si la mejora cuesta más que s, copia lo que ya podías obtener. Si cabe, compara dejarla fuera con sumar su beneficio y B(i−1,s−costo).</p><p>Las dos alternativas miran la fila i−1, así que ninguno de los caminos puede usar la misma mejora otra vez. Saldo máximo no exige gastar exactamente s. Por ejemplo, con una mejora de coste 2 y saldo 4 solo puedes obtener su beneficio una vez. Se maximiza beneficio total bajo el presupuesto, por lo que elegir el mayor beneficio individual en cada paso puede fallar.</p>\n<h3>Cambio de monedas</h3><p>Con monedas ilimitadas es distinto: M(t) es la menor cantidad para sumar exactamente t. M(0)=0. Los montos positivos empiezan como imposibles. Para cada denominación d ≤ t ensaya pagar d como última moneda. La propuesta es 1+M(t−d). Puedes usar d de nuevo porque el estado solo reduce el importe. Denominaciones positivas garantizan que la dependencia vaya a un monto menor.</p><p>Con [1,3,4], para 6 la elección local de 4 deja 2, que se paga con dos monedas de 1. Probar las alternativas en M(6) encuentra dos monedas de 3. Con monedas [2,4] y monto 3 no hay combinación. Reportamos null para un monto imposible y un arreglo vacío cuando el monto de pago es cero.</p>\n<h3>Reconstrucción de la solución</h3><p>Reconstruir consiste en volver de la celda óptima a las decisiones que pudieron producirla. En mochila, si B(i,s) coincide con B(i−1,s), omite la mejora según el desempate. Si el beneficio mejora al incluirla, registra su código, descuenta el coste y sigue en i−1. Invierte los códigos para mantener orden original.</p><p>En cambio busca una moneda d que reduzca el monto y que cumpla M(t−d)=M(t)−1. Repite desde ese monto menor hasta cero. Esta regla usa la tabla, así que puede justificar cada moneda. Sólo intenta reconstruir cuando M(t) es finita.</p>\n<h3>Coste de las tablas</h3><p>Para n obras y presupuesto B, la tabla de mochila usa O(n·(B+1)) espacio y tiempo. Para k denominaciones e importe T, cambio tarda O(k·T+T) y guarda O(T+1) celdas. Depender del valor numérico de B o T hace que el coste sea pseudopolinómico: escribir el presupuesto en binario solo ocupa un número de dígitos proporcional a su logaritmo. Por eso se acotan ambos montos. Reducir la tabla de mochila a una fila puede ahorrar espacio, pero deberías conservar decisiones o recalcular para devolver el plan.</p>\n<section class=\"worked-example\"><h3>Ejemplo razonado</h3><p>Rampa cuesta 2 y aporta 4, Luz cuesta 3 y aporta 6, Paso cuesta 4 y aporta 7. Hay presupuesto 5. Además, calcula cambio para 6 con [1,3,4].</p><p>Antes de Paso, la celda de saldo 5 vale 10 con Rampa y Luz. Incluir Paso deja saldo 1 y aporta 7. Conserva 10. Para pagar 6, al probar la última moneda 3 consultas M(3)=1.</p><p>La decisión usa Rampa y Luz, con gasto 5 y beneficio 10. El cambio exacto usa [3,3].</p></section>\n<h3>Dibuja las filas de capacidad</h3><p>Predice tablaDeMejoras([[\"Rampa\",2,4],[\"Luz\",3,6],[\"Paso\",4,7]], 5).</p><pre data-language=\"javascript\">function tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) =&gt; {\n      if (costo &gt; saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}</pre><h3>Resultado esperado</h3><pre data-language=\"json\">[[0,0,0,0,0,0],[0,0,4,4,4,4],[0,0,4,6,6,10],[0,0,4,6,7,10]]</pre>\n<h3>Prepara importes exactos</h3><p>Predice tablaDeCambio([1,3,4], 6).</p><pre data-language=\"javascript\">function tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) =&gt; {\n      if (costo &gt; saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n\nfunction tablaDeCambio(monedas, importe) {\n  const minimo = Array(importe + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let saldo = 1; saldo &lt;= importe; saldo++) {\n    for (const moneda of monedas) {\n      if (moneda &lt;= saldo) {\n        minimo[saldo] = Math.min(minimo[saldo], minimo[saldo - moneda] + 1);\n      }\n    }\n  }\n  return minimo.map((cantidad) =&gt; (cantidad === Infinity ? null : cantidad));\n}</pre><h3>Resultado esperado</h3><pre data-language=\"json\">[0,1,2,1,1,2,2]</pre>\n<h3>Recupera qué obras y monedas se eligieron</h3><p>Predice presupuestoDeObras([[\"Rampa\",2,4],[\"Luz\",3,6],[\"Paso\",4,7]], 5, [1,3,4], 6).</p><pre data-language=\"javascript\">function tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) =&gt; {\n      if (costo &gt; saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n\nfunction tablaDeCambio(monedas, importe) {\n  const minimo = Array(importe + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let saldo = 1; saldo &lt;= importe; saldo++) {\n    for (const moneda of monedas) {\n      if (moneda &lt;= saldo) {\n        minimo[saldo] = Math.min(minimo[saldo], minimo[saldo - moneda] + 1);\n      }\n    }\n  }\n  return minimo.map((cantidad) =&gt; (cantidad === Infinity ? null : cantidad));\n}\n\nfunction presupuestoDeObras(mejoras, presupuesto, monedas, importe) {\n  const tabla = tablaDeMejoras(mejoras, presupuesto);\n  let saldo = presupuesto;\n  const obras = [];\n  for (let i = mejoras.length; i &gt; 0; i--) {\n    if (tabla[i][saldo] === tabla[i - 1][saldo]) continue;\n    const [id, costo] = mejoras[i - 1];\n    obras.push(id);\n    saldo -= costo;\n  }\n  const minimas = tablaDeCambio(monedas, importe);\n  let cambio = null;\n  if (minimas[importe] !== null) {\n    cambio = [];\n    for (let monto = importe; monto &gt; 0;) {\n      const moneda = monedas.find(\n        (valor) =&gt;\n          valor &lt;= monto &amp;&amp; minimas[monto - valor] === minimas[monto] - 1,\n      );\n      cambio.push(moneda);\n      monto -= moneda;\n    }\n  }\n  return {\n    obras: obras.reverse(),\n    gasto: presupuesto - saldo,\n    beneficio: tabla.at(-1)[presupuesto],\n    cambio,\n  };\n}</pre><h3>Resultado esperado</h3><pre data-language=\"json\">{\"obras\":[\"Rampa\",\"Luz\"],\"gasto\":5,\"beneficio\":10,\"cambio\":[3,3]}</pre>\n<h3>Depura la incidencia</h3><p>En Practicar, abre Integrar y depurar. Copia tu trabajo si ya editaste el reto. Usa Restaurar código inicial y pulsa Comprobar ejercicio para ejecutar los casos preparados. Compara lo esperado con lo obtenido antes de corregir el fallo.</p><p>El código inicial registra las mejoras de la última a la primera. Pruébalo con el presupuesto de 5. Calcula la lista en el orden de entrada y corrige el retorno sin modificar la decisión de omitir ante empate.</p>",
+  "examples": [
+    {
+      "id": "pd-dp2-ejemplo-1",
+      "language": "javascript",
+      "stdout": "",
+      "code": "function tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) => {\n      if (costo > saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n",
+      "sample": {
+        "name": "Tres mejoras con saldo 5",
+        "args": [
+          [
+            [
+              "Rampa",
+              2,
+              4
+            ],
+            [
+              "Luz",
+              3,
+              6
+            ],
+            [
+              "Paso",
+              4,
+              7
+            ]
+          ],
+          5
+        ],
+        "expected": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            4,
+            4,
+            4,
+            4
+          ],
+          [
+            0,
+            0,
+            4,
+            6,
+            6,
+            10
+          ],
+          [
+            0,
+            0,
+            4,
+            6,
+            7,
+            10
+          ]
+        ],
+        "preserveArgs": true,
+        "entrypoint": "tablaDeMejoras"
+      }
+    },
+    {
+      "id": "pd-dp2-ejemplo-2",
+      "language": "javascript",
+      "stdout": "",
+      "code": "function tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) => {\n      if (costo > saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n\nfunction tablaDeCambio(monedas, importe) {\n  const minimo = Array(importe + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let saldo = 1; saldo <= importe; saldo++) {\n    for (const moneda of monedas) {\n      if (moneda <= saldo) {\n        minimo[saldo] = Math.min(minimo[saldo], minimo[saldo - moneda] + 1);\n      }\n    }\n  }\n  return minimo.map((cantidad) => (cantidad === Infinity ? null : cantidad));\n}\n",
+      "sample": {
+        "name": "Elige repetir 3 para el 6",
+        "args": [
+          [
+            1,
+            3,
+            4
+          ],
+          6
+        ],
+        "expected": [
+          0,
+          1,
+          2,
+          1,
+          1,
+          2,
+          2
+        ],
+        "preserveArgs": true,
+        "entrypoint": "tablaDeCambio"
+      }
+    },
+    {
+      "id": "pd-dp2-ejemplo-3",
+      "language": "javascript",
+      "stdout": "",
+      "code": "function tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) => {\n      if (costo > saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n\nfunction tablaDeCambio(monedas, importe) {\n  const minimo = Array(importe + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let saldo = 1; saldo <= importe; saldo++) {\n    for (const moneda of monedas) {\n      if (moneda <= saldo) {\n        minimo[saldo] = Math.min(minimo[saldo], minimo[saldo - moneda] + 1);\n      }\n    }\n  }\n  return minimo.map((cantidad) => (cantidad === Infinity ? null : cantidad));\n}\n\nfunction presupuestoDeObras(mejoras, presupuesto, monedas, importe) {\n  const tabla = tablaDeMejoras(mejoras, presupuesto);\n  let saldo = presupuesto;\n  const obras = [];\n  for (let i = mejoras.length; i > 0; i--) {\n    if (tabla[i][saldo] === tabla[i - 1][saldo]) continue;\n    const [id, costo] = mejoras[i - 1];\n    obras.push(id);\n    saldo -= costo;\n  }\n  const minimas = tablaDeCambio(monedas, importe);\n  let cambio = null;\n  if (minimas[importe] !== null) {\n    cambio = [];\n    for (let monto = importe; monto > 0;) {\n      const moneda = monedas.find(\n        (valor) =>\n          valor <= monto && minimas[monto - valor] === minimas[monto] - 1,\n      );\n      cambio.push(moneda);\n      monto -= moneda;\n    }\n  }\n  return {\n    obras: obras.reverse(),\n    gasto: presupuesto - saldo,\n    beneficio: tabla.at(-1)[presupuesto],\n    cambio,\n  };\n}\n",
+      "sample": {
+        "name": "Dos mejoras y dos monedas",
+        "args": [
+          [
+            [
+              "Rampa",
+              2,
+              4
+            ],
+            [
+              "Luz",
+              3,
+              6
+            ],
+            [
+              "Paso",
+              4,
+              7
+            ]
+          ],
+          5,
+          [
+            1,
+            3,
+            4
+          ],
+          6
+        ],
+        "expected": {
+          "obras": [
+            "Rampa",
+            "Luz"
+          ],
+          "gasto": 5,
+          "beneficio": 10,
+          "cambio": [
+            3,
+            3
+          ]
+        },
+        "preserveArgs": true,
+        "entrypoint": "presupuestoDeObras"
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "prompt": "¿Qué fila lees al decidir si pones una mejora disponible una sola vez?",
+      "options": [
+        "La que todavía no considera esa mejora",
+        "La fila que estás actualizando",
+        "La fila siguiente"
+      ],
+      "answer": 0,
+      "explanation": "Leer la fila anterior evita contar el mismo elemento dos veces.",
+      "id": "pregunta-1",
+      "type": "choice",
+      "concept": "algoritmia.pd-dp2.mochila-0-1"
+    },
+    {
+      "prompt": "¿Un resultado óptimo tiene que gastar todo el presupuesto de mochila?",
+      "options": [
+        "Solo si hay una mejora",
+        "Puede gastar menos",
+        "Siempre tiene que gastarlo exactamente"
+      ],
+      "answer": 1,
+      "explanation": "La capacidad es un límite superior.",
+      "id": "pregunta-2",
+      "type": "choice",
+      "concept": "algoritmia.pd-dp2.mochila-0-1"
+    },
+    {
+      "prompt": "¿Por qué se exigen denominaciones positivas?",
+      "options": [
+        "Para que todas las opciones tengan el mismo coste",
+        "Para que sobre presupuesto",
+        "Cada opción debe reducir el importe pendiente"
+      ],
+      "answer": 2,
+      "explanation": "Así la recurrencia no se llama con el mismo monto.",
+      "id": "pregunta-3",
+      "type": "choice",
+      "concept": "algoritmia.pd-dp2.cambio-de-monedas"
+    },
+    {
+      "prompt": "¿Qué condición confirma que la moneda d sirve para reconstruir el óptimo de t?",
+      "options": [
+        "M(t−d)=M(t)−1",
+        "M(t−d)=M(t)",
+        "d siempre es la moneda mayor"
+      ],
+      "answer": 0,
+      "explanation": "Se consume una moneda y el resto conserva un pago óptimo.",
+      "id": "pregunta-4",
+      "type": "choice",
+      "concept": "algoritmia.pd-dp2.reconstruccion-de-la-solucion"
+    },
+    {
+      "prompt": "¿Por qué puede ser pequeño el valor óptimo y cara la tabla?",
+      "options": [
+        "La reconstrucción prueba todas las permutaciones",
+        "El número de celdas depende del presupuesto numérico",
+        "Siempre se usan todas las obras"
+      ],
+      "answer": 1,
+      "explanation": "La tabla dimensiona las capacidades posibles antes de elegir.",
+      "id": "pregunta-5",
+      "type": "choice",
+      "concept": "algoritmia.pd-dp2.reconstruccion-de-la-solucion"
+    }
+  ],
+  "activities": [
+    {
+      "id": "entender-modelo",
+      "type": "case-study",
+      "concept": "algoritmia.pd-dp2.mochila-0-1",
+      "prompt": "Decide qué información necesita el presupuesto y cuál necesita el pago",
+      "brief": "Rampa cuesta 2 y aporta 4, Luz cuesta 3 y aporta 6, Paso cuesta 4 y aporta 7. Hay presupuesto 5. Además, calcula cambio para 6 con [1,3,4].",
+      "evidence": [
+        {
+          "label": "Reglas del caso",
+          "text": "Hasta 80 mejoras [id,costo,beneficio] con códigos únicos, costes enteros positivos y beneficios enteros no negativos de máximo 1 000 000. Presupuesto e importe entre 0 y 2 048. Monedas de valor entero positivo, con cantidad ilimitada. Si empatan dos selecciones, omite la última mejora cuando ambas opciones dan igual beneficio. En cambio, al reconstruir prueba las denominaciones en orden de entrada."
+        },
+        {
+          "label": "Datos",
+          "text": "Rampa cuesta 2 y aporta 4, Luz cuesta 3 y aporta 6, Paso cuesta 4 y aporta 7. Hay presupuesto 5. Además, calcula cambio para 6 con [1,3,4]."
+        }
+      ],
+      "decisions": [
+        {
+          "prompt": "Para probar Paso en B(3,5), ¿cuál es la celda restante?",
+          "options": [
+            "B(2,1)",
+            "B(3,1)",
+            "B(2,5)"
+          ],
+          "answer": 0,
+          "explanation": "Hay que descontar 4 y continuar sin volver a considerar Paso.",
+          "id": "decision-1",
+          "errorHint": "Hay que descontar 4 y continuar sin volver a considerar Paso."
+        },
+        {
+          "prompt": "¿Qué beneficio gana entre omitir Paso con 10 e incluirlo con 7?",
+          "options": [
+            "7",
+            "10",
+            "17"
+          ],
+          "answer": 1,
+          "explanation": "Las dos decisiones son alternativas.",
+          "id": "decision-2",
+          "errorHint": "Las dos decisiones son alternativas."
+        }
+      ],
+      "hint": "Hay que descontar 4 y continuar sin volver a considerar Paso.",
+      "explanation": "Antes de Paso, la celda de saldo 5 vale 10 con Rampa y Luz. Incluir Paso deja saldo 1 y aporta 7. Conserva 10. Para pagar 6, al probar la última moneda 3 consultas M(3)=1.",
+      "learningStep": {
+        "project": "tesla-metro",
+        "phase": "entender",
+        "label": "Entender",
+        "input": "Lee los datos de la misión y predice la respuesta.",
+        "output": "Una predicción justificada.",
+        "reflection": "Nombra lo que significa una celda de mochila y otra de cambio.",
+        "requires": [],
+        "from": "algoritmia/pd-dp1/integrar-tesla"
+      }
+    },
+    {
+      "id": "implementar-estructura",
+      "type": "javascript",
+      "concept": "algoritmia.pd-dp2.mochila-0-1",
+      "prompt": "Devuelve toda la tabla B. Usa una fila para cada cantidad de mejoras consideradas y una columna para cada saldo.",
+      "starter": "function bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\n\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction crearResidual(vertices, tramos) {\n  const residual = new Map(vertices.map((v) => [v, new Map()]));\n  for (const [u, v, capacidad] of tramos) {\n    const salidas = residual.get(u),\n      vueltas = residual.get(v);\n    salidas.set(v, (salidas.get(v) ?? 0) + capacidad);\n    if (!vueltas.has(u)) vueltas.set(u, 0);\n  }\n  return residual;\n}\n\nfunction buscarResidual(residual, origen) {\n  const anterior = new Map([[origen, null]]),\n    cola = [origen];\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [v, capacidad] of residual.get(u)) {\n      if (capacidad <= 0 || anterior.has(v)) continue;\n      anterior.set(v, u);\n      cola.push(v);\n    }\n  }\n  return anterior;\n}\n\nfunction cuelloDeBotella(residual, camino) {\n  let cuello = Infinity;\n  for (let i = 1; i < camino.length; i++) {\n    cuello = Math.min(cuello, residual.get(camino[i - 1]).get(camino[i]));\n  }\n  return cuello;\n}\n\nfunction flujoMaximo(vertices, tramos, origen, destino) {\n  if (\n    origen === destino ||\n    !vertices.includes(origen) ||\n    !vertices.includes(destino)\n  ) {\n    return { valor: 0, alcanzables: [] };\n  }\n  const residual = crearResidual(vertices, tramos);\n  let valor = 0,\n    anterior = buscarResidual(residual, origen);\n  while (anterior.has(destino)) {\n    const camino = reconstruirCamino(anterior, origen, destino);\n    const cuello = cuelloDeBotella(residual, camino);\n    for (let i = 1; i < camino.length; i++) {\n      const u = camino[i - 1],\n        v = camino[i];\n      residual.get(u).set(v, residual.get(u).get(v) - cuello);\n      residual.get(v).set(u, residual.get(v).get(u) + cuello);\n    }\n    valor += cuello;\n    anterior = buscarResidual(residual, origen);\n  }\n  return { valor, alcanzables: vertices.filter((v) => anterior.has(v)) };\n}\n\nfunction redOperativa(vertices, tramos, cerradas) {\n  const fuera = new Set(cerradas);\n  return {\n    activas: vertices.filter((v) => !fuera.has(v)),\n    disponibles: tramos.filter(([u, v]) => !fuera.has(u) && !fuera.has(v)),\n  };\n}\n\nfunction rutasOperativas(activas, disponibles, consulta) {\n  const { origen, destino, cerradas = [], cotas = [] } = consulta;\n  const fuera = new Set(cerradas);\n  const tiempos = disponibles.map(([u, v, minutos]) => [u, v, minutos]);\n  const red = crearGrafo(activas, tiempos);\n  const menosParadas = rutaEnParadas(red, origen, destino);\n  const estimacion = cotas.filter(([v]) => !fuera.has(v));\n  const { heuristicaValida, ruta } = rutaGuiada(\n    activas,\n    tiempos,\n    origen,\n    destino,\n    estimacion,\n  );\n  return { menosParadas, rapida: ruta, heuristicaValida };\n}\n\nfunction planificadorTesla(vertices, tramos, consulta, obras, dependencias) {\n  const { activas, disponibles } = redOperativa(\n    vertices,\n    tramos,\n    consulta.cerradas ?? [],\n  );\n  const rutas = rutasOperativas(activas, disponibles, consulta);\n  const capacidades = disponibles.map(([u, v, , capacidad]) => [\n    u,\n    v,\n    capacidad,\n  ]);\n  const capacidad = flujoMaximo(\n    activas,\n    capacidades,\n    consulta.origen,\n    consulta.destino,\n  ).valor;\n  const planObras = ordenarObras(obras, dependencias);\n  return { ...rutas, capacidad, planObras };\n}\n\nfunction picoPorMitades(lecturas, inicio, fin) {\n  if (inicio === fin) return { pico: null, lecturas: 0 };\n  if (fin - inicio === 1) return { pico: lecturas[inicio], lecturas: 1 };\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const primera = picoPorMitades(lecturas, inicio, medio);\n  const segunda = picoPorMitades(lecturas, medio, fin);\n  return {\n    pico: Math.max(primera.pico, segunda.pico),\n    lecturas: primera.lecturas + segunda.lecturas,\n  };\n}\n\nfunction resumirVentanas(lecturas, ventanas) {\n  const cache = new Map();\n  const picos = ventanas.map(([inicio, fin]) => {\n    const clave = inicio + \":\" + fin;\n    if (!cache.has(clave)) {\n      cache.set(clave, picoPorMitades(lecturas, inicio, fin).pico);\n    }\n    return cache.get(clave);\n  });\n  return { picos, calculadas: cache.size };\n}\n\nfunction planConLecturas(datos, lecturas, ventanas) {\n  const { vertices, tramos, consulta, obras, dependencias } = datos;\n  const plan = planificadorTesla(\n    vertices,\n    tramos,\n    consulta,\n    obras,\n    dependencias,\n  );\n  return { plan, lecturas: resumirVentanas(lecturas, ventanas) };\n}\n\nfunction calcularConMemoria(tarifas) {\n  const memo = new Map();\n  let aciertos = 0;\n  function costo(i) {\n    if (i < 0) return Infinity;\n    if (memo.has(i)) {\n      aciertos++;\n      return memo.get(i);\n    }\n    let mejor = Infinity;\n    if (tarifas[i] !== null) {\n      mejor = i === 0 ? 0 : tarifas[i] + Math.min(costo(i - 1), costo(i - 2));\n    }\n    memo.set(i, mejor);\n    return mejor;\n  }\n  const total = costo(tarifas.length - 1);\n  return {\n    costo: total === Infinity ? null : total,\n    calculados: memo.size,\n    aciertos,\n  };\n}\n\nfunction tablaDeRevision(tarifas) {\n  const costos = [];\n  for (const [i, tarifa] of tarifas.entries()) {\n    if (tarifa === null) costos.push(Infinity);\n    else if (i === 0) costos.push(0);\n    else\n      costos.push(tarifa + Math.min(costos[i - 1], costos[i - 2] ?? Infinity));\n  }\n  return costos.map((valor) => (valor === Infinity ? null : valor));\n}\n\nfunction itinerarioDeRevision(tarifas) {\n  const costos = tablaDeRevision(tarifas);\n  const costo = costos.at(-1) ?? null;\n  if (costo === null) return null;\n  const camino = [];\n  let i = tarifas.length - 1;\n  while (i > 0) {\n    camino.push(i);\n    const cercano = costos[i - 1] ?? Infinity;\n    const lejano = costos[i - 2] ?? Infinity;\n    i -= cercano <= lejano ? 1 : 2;\n  }\n  camino.push(0);\n  return { costo, camino: camino.reverse() };\n}\n\nfunction tablaDeMejoras(mejoras,presupuesto) {\n  // Escribe tu solución aquí.\n}\n",
+      "solution": "function bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\n\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction crearResidual(vertices, tramos) {\n  const residual = new Map(vertices.map((v) => [v, new Map()]));\n  for (const [u, v, capacidad] of tramos) {\n    const salidas = residual.get(u),\n      vueltas = residual.get(v);\n    salidas.set(v, (salidas.get(v) ?? 0) + capacidad);\n    if (!vueltas.has(u)) vueltas.set(u, 0);\n  }\n  return residual;\n}\n\nfunction buscarResidual(residual, origen) {\n  const anterior = new Map([[origen, null]]),\n    cola = [origen];\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [v, capacidad] of residual.get(u)) {\n      if (capacidad <= 0 || anterior.has(v)) continue;\n      anterior.set(v, u);\n      cola.push(v);\n    }\n  }\n  return anterior;\n}\n\nfunction cuelloDeBotella(residual, camino) {\n  let cuello = Infinity;\n  for (let i = 1; i < camino.length; i++) {\n    cuello = Math.min(cuello, residual.get(camino[i - 1]).get(camino[i]));\n  }\n  return cuello;\n}\n\nfunction flujoMaximo(vertices, tramos, origen, destino) {\n  if (\n    origen === destino ||\n    !vertices.includes(origen) ||\n    !vertices.includes(destino)\n  ) {\n    return { valor: 0, alcanzables: [] };\n  }\n  const residual = crearResidual(vertices, tramos);\n  let valor = 0,\n    anterior = buscarResidual(residual, origen);\n  while (anterior.has(destino)) {\n    const camino = reconstruirCamino(anterior, origen, destino);\n    const cuello = cuelloDeBotella(residual, camino);\n    for (let i = 1; i < camino.length; i++) {\n      const u = camino[i - 1],\n        v = camino[i];\n      residual.get(u).set(v, residual.get(u).get(v) - cuello);\n      residual.get(v).set(u, residual.get(v).get(u) + cuello);\n    }\n    valor += cuello;\n    anterior = buscarResidual(residual, origen);\n  }\n  return { valor, alcanzables: vertices.filter((v) => anterior.has(v)) };\n}\n\nfunction redOperativa(vertices, tramos, cerradas) {\n  const fuera = new Set(cerradas);\n  return {\n    activas: vertices.filter((v) => !fuera.has(v)),\n    disponibles: tramos.filter(([u, v]) => !fuera.has(u) && !fuera.has(v)),\n  };\n}\n\nfunction rutasOperativas(activas, disponibles, consulta) {\n  const { origen, destino, cerradas = [], cotas = [] } = consulta;\n  const fuera = new Set(cerradas);\n  const tiempos = disponibles.map(([u, v, minutos]) => [u, v, minutos]);\n  const red = crearGrafo(activas, tiempos);\n  const menosParadas = rutaEnParadas(red, origen, destino);\n  const estimacion = cotas.filter(([v]) => !fuera.has(v));\n  const { heuristicaValida, ruta } = rutaGuiada(\n    activas,\n    tiempos,\n    origen,\n    destino,\n    estimacion,\n  );\n  return { menosParadas, rapida: ruta, heuristicaValida };\n}\n\nfunction planificadorTesla(vertices, tramos, consulta, obras, dependencias) {\n  const { activas, disponibles } = redOperativa(\n    vertices,\n    tramos,\n    consulta.cerradas ?? [],\n  );\n  const rutas = rutasOperativas(activas, disponibles, consulta);\n  const capacidades = disponibles.map(([u, v, , capacidad]) => [\n    u,\n    v,\n    capacidad,\n  ]);\n  const capacidad = flujoMaximo(\n    activas,\n    capacidades,\n    consulta.origen,\n    consulta.destino,\n  ).valor;\n  const planObras = ordenarObras(obras, dependencias);\n  return { ...rutas, capacidad, planObras };\n}\n\nfunction picoPorMitades(lecturas, inicio, fin) {\n  if (inicio === fin) return { pico: null, lecturas: 0 };\n  if (fin - inicio === 1) return { pico: lecturas[inicio], lecturas: 1 };\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const primera = picoPorMitades(lecturas, inicio, medio);\n  const segunda = picoPorMitades(lecturas, medio, fin);\n  return {\n    pico: Math.max(primera.pico, segunda.pico),\n    lecturas: primera.lecturas + segunda.lecturas,\n  };\n}\n\nfunction resumirVentanas(lecturas, ventanas) {\n  const cache = new Map();\n  const picos = ventanas.map(([inicio, fin]) => {\n    const clave = inicio + \":\" + fin;\n    if (!cache.has(clave)) {\n      cache.set(clave, picoPorMitades(lecturas, inicio, fin).pico);\n    }\n    return cache.get(clave);\n  });\n  return { picos, calculadas: cache.size };\n}\n\nfunction planConLecturas(datos, lecturas, ventanas) {\n  const { vertices, tramos, consulta, obras, dependencias } = datos;\n  const plan = planificadorTesla(\n    vertices,\n    tramos,\n    consulta,\n    obras,\n    dependencias,\n  );\n  return { plan, lecturas: resumirVentanas(lecturas, ventanas) };\n}\n\nfunction calcularConMemoria(tarifas) {\n  const memo = new Map();\n  let aciertos = 0;\n  function costo(i) {\n    if (i < 0) return Infinity;\n    if (memo.has(i)) {\n      aciertos++;\n      return memo.get(i);\n    }\n    let mejor = Infinity;\n    if (tarifas[i] !== null) {\n      mejor = i === 0 ? 0 : tarifas[i] + Math.min(costo(i - 1), costo(i - 2));\n    }\n    memo.set(i, mejor);\n    return mejor;\n  }\n  const total = costo(tarifas.length - 1);\n  return {\n    costo: total === Infinity ? null : total,\n    calculados: memo.size,\n    aciertos,\n  };\n}\n\nfunction tablaDeRevision(tarifas) {\n  const costos = [];\n  for (const [i, tarifa] of tarifas.entries()) {\n    if (tarifa === null) costos.push(Infinity);\n    else if (i === 0) costos.push(0);\n    else\n      costos.push(tarifa + Math.min(costos[i - 1], costos[i - 2] ?? Infinity));\n  }\n  return costos.map((valor) => (valor === Infinity ? null : valor));\n}\n\nfunction itinerarioDeRevision(tarifas) {\n  const costos = tablaDeRevision(tarifas);\n  const costo = costos.at(-1) ?? null;\n  if (costo === null) return null;\n  const camino = [];\n  let i = tarifas.length - 1;\n  while (i > 0) {\n    camino.push(i);\n    const cercano = costos[i - 1] ?? Infinity;\n    const lejano = costos[i - 2] ?? Infinity;\n    i -= cercano <= lejano ? 1 : 2;\n  }\n  camino.push(0);\n  return { costo, camino: camino.reverse() };\n}\n\nfunction tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) => {\n      if (costo > saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n",
+      "entrypoint": "tablaDeMejoras",
+      "cases": [
+        {
+          "name": "Tres mejoras con saldo 5",
+          "args": [
+            [
+              [
+                "Rampa",
+                2,
+                4
+              ],
+              [
+                "Luz",
+                3,
+                6
+              ],
+              [
+                "Paso",
+                4,
+                7
+              ]
+            ],
+            5
+          ],
+          "expected": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              4,
+              4,
+              4
+            ],
+            [
+              0,
+              0,
+              4,
+              6,
+              6,
+              10
+            ],
+            [
+              0,
+              0,
+              4,
+              6,
+              7,
+              10
+            ]
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "No duplica una misma mejora",
+          "args": [
+            [
+              [
+                "Luz",
+                2,
+                8
+              ]
+            ],
+            4
+          ],
+          "expected": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              8,
+              8,
+              8
+            ]
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Saldo cero",
+          "args": [
+            [
+              [
+                "Rampa",
+                2,
+                4
+              ],
+              [
+                "Luz",
+                3,
+                6
+              ],
+              [
+                "Paso",
+                4,
+                7
+              ]
+            ],
+            0
+          ],
+          "expected": [
+            [
+              0
+            ],
+            [
+              0
+            ],
+            [
+              0
+            ],
+            [
+              0
+            ]
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Conserva la entrega anterior",
+          "args": [
+            [
+              0,
+              2,
+              5,
+              1,
+              4
+            ]
+          ],
+          "expected": {
+            "costo": 7,
+            "camino": [
+              0,
+              1,
+              3,
+              4
+            ]
+          },
+          "preserveArgs": true,
+          "entrypoint": "itinerarioDeRevision"
+        }
+      ],
+      "hint": "Compara las dos opciones solo si la mejora cabe.",
+      "hints": [
+        "En ambas consultas usa la fila anterior."
+      ],
+      "retryFeedback": "En ambas consultas usa la fila anterior.",
+      "explanation": "Con la fila anterior puedes tomar una mejora una sola vez. La fila cero tiene beneficio cero.",
+      "learningStep": {
+        "project": "tesla-metro",
+        "phase": "implementar",
+        "label": "Implementar",
+        "input": "Recupera la entrega aprobada de la lección anterior.",
+        "output": "Código comprobado de tablaDeMejoras y bitácora.",
+        "reflection": "Comprueba el beneficio de usar una única mejora con el doble de su coste disponible.",
+        "requires": [
+          "entender-modelo"
+        ],
+        "from": "algoritmia/pd-dp1/integrar-tesla"
+      }
+    },
+    {
+      "id": "reescribir-operacion",
+      "type": "javascript",
+      "concept": "algoritmia.pd-dp2.cambio-de-monedas",
+      "prompt": "Devuelve M(0) hasta M(importe), con null en los montos imposibles. Permite repetir denominaciones.",
+      "starter": "function bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\n\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction crearResidual(vertices, tramos) {\n  const residual = new Map(vertices.map((v) => [v, new Map()]));\n  for (const [u, v, capacidad] of tramos) {\n    const salidas = residual.get(u),\n      vueltas = residual.get(v);\n    salidas.set(v, (salidas.get(v) ?? 0) + capacidad);\n    if (!vueltas.has(u)) vueltas.set(u, 0);\n  }\n  return residual;\n}\n\nfunction buscarResidual(residual, origen) {\n  const anterior = new Map([[origen, null]]),\n    cola = [origen];\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [v, capacidad] of residual.get(u)) {\n      if (capacidad <= 0 || anterior.has(v)) continue;\n      anterior.set(v, u);\n      cola.push(v);\n    }\n  }\n  return anterior;\n}\n\nfunction cuelloDeBotella(residual, camino) {\n  let cuello = Infinity;\n  for (let i = 1; i < camino.length; i++) {\n    cuello = Math.min(cuello, residual.get(camino[i - 1]).get(camino[i]));\n  }\n  return cuello;\n}\n\nfunction flujoMaximo(vertices, tramos, origen, destino) {\n  if (\n    origen === destino ||\n    !vertices.includes(origen) ||\n    !vertices.includes(destino)\n  ) {\n    return { valor: 0, alcanzables: [] };\n  }\n  const residual = crearResidual(vertices, tramos);\n  let valor = 0,\n    anterior = buscarResidual(residual, origen);\n  while (anterior.has(destino)) {\n    const camino = reconstruirCamino(anterior, origen, destino);\n    const cuello = cuelloDeBotella(residual, camino);\n    for (let i = 1; i < camino.length; i++) {\n      const u = camino[i - 1],\n        v = camino[i];\n      residual.get(u).set(v, residual.get(u).get(v) - cuello);\n      residual.get(v).set(u, residual.get(v).get(u) + cuello);\n    }\n    valor += cuello;\n    anterior = buscarResidual(residual, origen);\n  }\n  return { valor, alcanzables: vertices.filter((v) => anterior.has(v)) };\n}\n\nfunction redOperativa(vertices, tramos, cerradas) {\n  const fuera = new Set(cerradas);\n  return {\n    activas: vertices.filter((v) => !fuera.has(v)),\n    disponibles: tramos.filter(([u, v]) => !fuera.has(u) && !fuera.has(v)),\n  };\n}\n\nfunction rutasOperativas(activas, disponibles, consulta) {\n  const { origen, destino, cerradas = [], cotas = [] } = consulta;\n  const fuera = new Set(cerradas);\n  const tiempos = disponibles.map(([u, v, minutos]) => [u, v, minutos]);\n  const red = crearGrafo(activas, tiempos);\n  const menosParadas = rutaEnParadas(red, origen, destino);\n  const estimacion = cotas.filter(([v]) => !fuera.has(v));\n  const { heuristicaValida, ruta } = rutaGuiada(\n    activas,\n    tiempos,\n    origen,\n    destino,\n    estimacion,\n  );\n  return { menosParadas, rapida: ruta, heuristicaValida };\n}\n\nfunction planificadorTesla(vertices, tramos, consulta, obras, dependencias) {\n  const { activas, disponibles } = redOperativa(\n    vertices,\n    tramos,\n    consulta.cerradas ?? [],\n  );\n  const rutas = rutasOperativas(activas, disponibles, consulta);\n  const capacidades = disponibles.map(([u, v, , capacidad]) => [\n    u,\n    v,\n    capacidad,\n  ]);\n  const capacidad = flujoMaximo(\n    activas,\n    capacidades,\n    consulta.origen,\n    consulta.destino,\n  ).valor;\n  const planObras = ordenarObras(obras, dependencias);\n  return { ...rutas, capacidad, planObras };\n}\n\nfunction picoPorMitades(lecturas, inicio, fin) {\n  if (inicio === fin) return { pico: null, lecturas: 0 };\n  if (fin - inicio === 1) return { pico: lecturas[inicio], lecturas: 1 };\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const primera = picoPorMitades(lecturas, inicio, medio);\n  const segunda = picoPorMitades(lecturas, medio, fin);\n  return {\n    pico: Math.max(primera.pico, segunda.pico),\n    lecturas: primera.lecturas + segunda.lecturas,\n  };\n}\n\nfunction resumirVentanas(lecturas, ventanas) {\n  const cache = new Map();\n  const picos = ventanas.map(([inicio, fin]) => {\n    const clave = inicio + \":\" + fin;\n    if (!cache.has(clave)) {\n      cache.set(clave, picoPorMitades(lecturas, inicio, fin).pico);\n    }\n    return cache.get(clave);\n  });\n  return { picos, calculadas: cache.size };\n}\n\nfunction planConLecturas(datos, lecturas, ventanas) {\n  const { vertices, tramos, consulta, obras, dependencias } = datos;\n  const plan = planificadorTesla(\n    vertices,\n    tramos,\n    consulta,\n    obras,\n    dependencias,\n  );\n  return { plan, lecturas: resumirVentanas(lecturas, ventanas) };\n}\n\nfunction calcularConMemoria(tarifas) {\n  const memo = new Map();\n  let aciertos = 0;\n  function costo(i) {\n    if (i < 0) return Infinity;\n    if (memo.has(i)) {\n      aciertos++;\n      return memo.get(i);\n    }\n    let mejor = Infinity;\n    if (tarifas[i] !== null) {\n      mejor = i === 0 ? 0 : tarifas[i] + Math.min(costo(i - 1), costo(i - 2));\n    }\n    memo.set(i, mejor);\n    return mejor;\n  }\n  const total = costo(tarifas.length - 1);\n  return {\n    costo: total === Infinity ? null : total,\n    calculados: memo.size,\n    aciertos,\n  };\n}\n\nfunction tablaDeRevision(tarifas) {\n  const costos = [];\n  for (const [i, tarifa] of tarifas.entries()) {\n    if (tarifa === null) costos.push(Infinity);\n    else if (i === 0) costos.push(0);\n    else\n      costos.push(tarifa + Math.min(costos[i - 1], costos[i - 2] ?? Infinity));\n  }\n  return costos.map((valor) => (valor === Infinity ? null : valor));\n}\n\nfunction itinerarioDeRevision(tarifas) {\n  const costos = tablaDeRevision(tarifas);\n  const costo = costos.at(-1) ?? null;\n  if (costo === null) return null;\n  const camino = [];\n  let i = tarifas.length - 1;\n  while (i > 0) {\n    camino.push(i);\n    const cercano = costos[i - 1] ?? Infinity;\n    const lejano = costos[i - 2] ?? Infinity;\n    i -= cercano <= lejano ? 1 : 2;\n  }\n  camino.push(0);\n  return { costo, camino: camino.reverse() };\n}\n\nfunction tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) => {\n      if (costo > saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n\nfunction tablaDeCambio(monedas,importe) {\n  // Escribe tu solución aquí.\n}\n",
+      "solution": "function bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\n\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction crearResidual(vertices, tramos) {\n  const residual = new Map(vertices.map((v) => [v, new Map()]));\n  for (const [u, v, capacidad] of tramos) {\n    const salidas = residual.get(u),\n      vueltas = residual.get(v);\n    salidas.set(v, (salidas.get(v) ?? 0) + capacidad);\n    if (!vueltas.has(u)) vueltas.set(u, 0);\n  }\n  return residual;\n}\n\nfunction buscarResidual(residual, origen) {\n  const anterior = new Map([[origen, null]]),\n    cola = [origen];\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [v, capacidad] of residual.get(u)) {\n      if (capacidad <= 0 || anterior.has(v)) continue;\n      anterior.set(v, u);\n      cola.push(v);\n    }\n  }\n  return anterior;\n}\n\nfunction cuelloDeBotella(residual, camino) {\n  let cuello = Infinity;\n  for (let i = 1; i < camino.length; i++) {\n    cuello = Math.min(cuello, residual.get(camino[i - 1]).get(camino[i]));\n  }\n  return cuello;\n}\n\nfunction flujoMaximo(vertices, tramos, origen, destino) {\n  if (\n    origen === destino ||\n    !vertices.includes(origen) ||\n    !vertices.includes(destino)\n  ) {\n    return { valor: 0, alcanzables: [] };\n  }\n  const residual = crearResidual(vertices, tramos);\n  let valor = 0,\n    anterior = buscarResidual(residual, origen);\n  while (anterior.has(destino)) {\n    const camino = reconstruirCamino(anterior, origen, destino);\n    const cuello = cuelloDeBotella(residual, camino);\n    for (let i = 1; i < camino.length; i++) {\n      const u = camino[i - 1],\n        v = camino[i];\n      residual.get(u).set(v, residual.get(u).get(v) - cuello);\n      residual.get(v).set(u, residual.get(v).get(u) + cuello);\n    }\n    valor += cuello;\n    anterior = buscarResidual(residual, origen);\n  }\n  return { valor, alcanzables: vertices.filter((v) => anterior.has(v)) };\n}\n\nfunction redOperativa(vertices, tramos, cerradas) {\n  const fuera = new Set(cerradas);\n  return {\n    activas: vertices.filter((v) => !fuera.has(v)),\n    disponibles: tramos.filter(([u, v]) => !fuera.has(u) && !fuera.has(v)),\n  };\n}\n\nfunction rutasOperativas(activas, disponibles, consulta) {\n  const { origen, destino, cerradas = [], cotas = [] } = consulta;\n  const fuera = new Set(cerradas);\n  const tiempos = disponibles.map(([u, v, minutos]) => [u, v, minutos]);\n  const red = crearGrafo(activas, tiempos);\n  const menosParadas = rutaEnParadas(red, origen, destino);\n  const estimacion = cotas.filter(([v]) => !fuera.has(v));\n  const { heuristicaValida, ruta } = rutaGuiada(\n    activas,\n    tiempos,\n    origen,\n    destino,\n    estimacion,\n  );\n  return { menosParadas, rapida: ruta, heuristicaValida };\n}\n\nfunction planificadorTesla(vertices, tramos, consulta, obras, dependencias) {\n  const { activas, disponibles } = redOperativa(\n    vertices,\n    tramos,\n    consulta.cerradas ?? [],\n  );\n  const rutas = rutasOperativas(activas, disponibles, consulta);\n  const capacidades = disponibles.map(([u, v, , capacidad]) => [\n    u,\n    v,\n    capacidad,\n  ]);\n  const capacidad = flujoMaximo(\n    activas,\n    capacidades,\n    consulta.origen,\n    consulta.destino,\n  ).valor;\n  const planObras = ordenarObras(obras, dependencias);\n  return { ...rutas, capacidad, planObras };\n}\n\nfunction picoPorMitades(lecturas, inicio, fin) {\n  if (inicio === fin) return { pico: null, lecturas: 0 };\n  if (fin - inicio === 1) return { pico: lecturas[inicio], lecturas: 1 };\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const primera = picoPorMitades(lecturas, inicio, medio);\n  const segunda = picoPorMitades(lecturas, medio, fin);\n  return {\n    pico: Math.max(primera.pico, segunda.pico),\n    lecturas: primera.lecturas + segunda.lecturas,\n  };\n}\n\nfunction resumirVentanas(lecturas, ventanas) {\n  const cache = new Map();\n  const picos = ventanas.map(([inicio, fin]) => {\n    const clave = inicio + \":\" + fin;\n    if (!cache.has(clave)) {\n      cache.set(clave, picoPorMitades(lecturas, inicio, fin).pico);\n    }\n    return cache.get(clave);\n  });\n  return { picos, calculadas: cache.size };\n}\n\nfunction planConLecturas(datos, lecturas, ventanas) {\n  const { vertices, tramos, consulta, obras, dependencias } = datos;\n  const plan = planificadorTesla(\n    vertices,\n    tramos,\n    consulta,\n    obras,\n    dependencias,\n  );\n  return { plan, lecturas: resumirVentanas(lecturas, ventanas) };\n}\n\nfunction calcularConMemoria(tarifas) {\n  const memo = new Map();\n  let aciertos = 0;\n  function costo(i) {\n    if (i < 0) return Infinity;\n    if (memo.has(i)) {\n      aciertos++;\n      return memo.get(i);\n    }\n    let mejor = Infinity;\n    if (tarifas[i] !== null) {\n      mejor = i === 0 ? 0 : tarifas[i] + Math.min(costo(i - 1), costo(i - 2));\n    }\n    memo.set(i, mejor);\n    return mejor;\n  }\n  const total = costo(tarifas.length - 1);\n  return {\n    costo: total === Infinity ? null : total,\n    calculados: memo.size,\n    aciertos,\n  };\n}\n\nfunction tablaDeRevision(tarifas) {\n  const costos = [];\n  for (const [i, tarifa] of tarifas.entries()) {\n    if (tarifa === null) costos.push(Infinity);\n    else if (i === 0) costos.push(0);\n    else\n      costos.push(tarifa + Math.min(costos[i - 1], costos[i - 2] ?? Infinity));\n  }\n  return costos.map((valor) => (valor === Infinity ? null : valor));\n}\n\nfunction itinerarioDeRevision(tarifas) {\n  const costos = tablaDeRevision(tarifas);\n  const costo = costos.at(-1) ?? null;\n  if (costo === null) return null;\n  const camino = [];\n  let i = tarifas.length - 1;\n  while (i > 0) {\n    camino.push(i);\n    const cercano = costos[i - 1] ?? Infinity;\n    const lejano = costos[i - 2] ?? Infinity;\n    i -= cercano <= lejano ? 1 : 2;\n  }\n  camino.push(0);\n  return { costo, camino: camino.reverse() };\n}\n\nfunction tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) => {\n      if (costo > saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n\nfunction tablaDeCambio(monedas, importe) {\n  const minimo = Array(importe + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let saldo = 1; saldo <= importe; saldo++) {\n    for (const moneda of monedas) {\n      if (moneda <= saldo) {\n        minimo[saldo] = Math.min(minimo[saldo], minimo[saldo - moneda] + 1);\n      }\n    }\n  }\n  return minimo.map((cantidad) => (cantidad === Infinity ? null : cantidad));\n}\n",
+      "entrypoint": "tablaDeCambio",
+      "cases": [
+        {
+          "name": "Elige repetir 3 para el 6",
+          "args": [
+            [
+              1,
+              3,
+              4
+            ],
+            6
+          ],
+          "expected": [
+            0,
+            1,
+            2,
+            1,
+            1,
+            2,
+            2
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Impares inalcanzables",
+          "args": [
+            [
+              2,
+              4
+            ],
+            5
+          ],
+          "expected": [
+            0,
+            null,
+            1,
+            null,
+            1,
+            null
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Sin monedas",
+          "args": [
+            [],
+            2
+          ],
+          "expected": [
+            0,
+            null,
+            null
+          ],
+          "preserveArgs": true
+        },
+        {
+          "name": "Conserva tablaDeMejoras",
+          "args": [
+            [
+              [
+                "Rampa",
+                2,
+                4
+              ],
+              [
+                "Luz",
+                3,
+                6
+              ],
+              [
+                "Paso",
+                4,
+                7
+              ]
+            ],
+            5
+          ],
+          "expected": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              4,
+              4,
+              4
+            ],
+            [
+              0,
+              0,
+              4,
+              6,
+              6,
+              10
+            ],
+            [
+              0,
+              0,
+              4,
+              6,
+              7,
+              10
+            ]
+          ],
+          "preserveArgs": true,
+          "entrypoint": "tablaDeMejoras"
+        }
+      ],
+      "hint": "Asigna cero al monto cero y un valor imposible al resto.",
+      "hints": [
+        "Al evaluar d, suma una moneda al coste del monto t−d."
+      ],
+      "retryFeedback": "Al evaluar d, suma una moneda al coste del monto t−d.",
+      "explanation": "Calcular por monto ascendente hace que cada sumando M(t−d) ya exista.",
+      "learningStep": {
+        "project": "tesla-metro",
+        "phase": "reescribir",
+        "label": "Reescribir y comprobar",
+        "input": "Continúa desde el código que aprobaste en el paso anterior.",
+        "output": "Código comprobado de tablaDeCambio y bitácora.",
+        "reflection": "Traza M(6) e identifica qué elección vence a escoger 4 primero.",
+        "requires": [
+          "implementar-estructura"
+        ],
+        "from": "algoritmia/pd-dp2/implementar-estructura"
+      }
+    },
+    {
+      "id": "integrar-tesla",
+      "type": "javascript",
+      "concept": "algoritmia.pd-dp2.reconstruccion-de-la-solucion",
+      "prompt": "Devuelve {obras,gasto,beneficio,cambio}. Reconstruye desde la última fila de mochila y desde el importe del pago. Respeta los desempates del contrato.",
+      "starter": "function bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\n\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction crearResidual(vertices, tramos) {\n  const residual = new Map(vertices.map((v) => [v, new Map()]));\n  for (const [u, v, capacidad] of tramos) {\n    const salidas = residual.get(u),\n      vueltas = residual.get(v);\n    salidas.set(v, (salidas.get(v) ?? 0) + capacidad);\n    if (!vueltas.has(u)) vueltas.set(u, 0);\n  }\n  return residual;\n}\n\nfunction buscarResidual(residual, origen) {\n  const anterior = new Map([[origen, null]]),\n    cola = [origen];\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [v, capacidad] of residual.get(u)) {\n      if (capacidad <= 0 || anterior.has(v)) continue;\n      anterior.set(v, u);\n      cola.push(v);\n    }\n  }\n  return anterior;\n}\n\nfunction cuelloDeBotella(residual, camino) {\n  let cuello = Infinity;\n  for (let i = 1; i < camino.length; i++) {\n    cuello = Math.min(cuello, residual.get(camino[i - 1]).get(camino[i]));\n  }\n  return cuello;\n}\n\nfunction flujoMaximo(vertices, tramos, origen, destino) {\n  if (\n    origen === destino ||\n    !vertices.includes(origen) ||\n    !vertices.includes(destino)\n  ) {\n    return { valor: 0, alcanzables: [] };\n  }\n  const residual = crearResidual(vertices, tramos);\n  let valor = 0,\n    anterior = buscarResidual(residual, origen);\n  while (anterior.has(destino)) {\n    const camino = reconstruirCamino(anterior, origen, destino);\n    const cuello = cuelloDeBotella(residual, camino);\n    for (let i = 1; i < camino.length; i++) {\n      const u = camino[i - 1],\n        v = camino[i];\n      residual.get(u).set(v, residual.get(u).get(v) - cuello);\n      residual.get(v).set(u, residual.get(v).get(u) + cuello);\n    }\n    valor += cuello;\n    anterior = buscarResidual(residual, origen);\n  }\n  return { valor, alcanzables: vertices.filter((v) => anterior.has(v)) };\n}\n\nfunction redOperativa(vertices, tramos, cerradas) {\n  const fuera = new Set(cerradas);\n  return {\n    activas: vertices.filter((v) => !fuera.has(v)),\n    disponibles: tramos.filter(([u, v]) => !fuera.has(u) && !fuera.has(v)),\n  };\n}\n\nfunction rutasOperativas(activas, disponibles, consulta) {\n  const { origen, destino, cerradas = [], cotas = [] } = consulta;\n  const fuera = new Set(cerradas);\n  const tiempos = disponibles.map(([u, v, minutos]) => [u, v, minutos]);\n  const red = crearGrafo(activas, tiempos);\n  const menosParadas = rutaEnParadas(red, origen, destino);\n  const estimacion = cotas.filter(([v]) => !fuera.has(v));\n  const { heuristicaValida, ruta } = rutaGuiada(\n    activas,\n    tiempos,\n    origen,\n    destino,\n    estimacion,\n  );\n  return { menosParadas, rapida: ruta, heuristicaValida };\n}\n\nfunction planificadorTesla(vertices, tramos, consulta, obras, dependencias) {\n  const { activas, disponibles } = redOperativa(\n    vertices,\n    tramos,\n    consulta.cerradas ?? [],\n  );\n  const rutas = rutasOperativas(activas, disponibles, consulta);\n  const capacidades = disponibles.map(([u, v, , capacidad]) => [\n    u,\n    v,\n    capacidad,\n  ]);\n  const capacidad = flujoMaximo(\n    activas,\n    capacidades,\n    consulta.origen,\n    consulta.destino,\n  ).valor;\n  const planObras = ordenarObras(obras, dependencias);\n  return { ...rutas, capacidad, planObras };\n}\n\nfunction picoPorMitades(lecturas, inicio, fin) {\n  if (inicio === fin) return { pico: null, lecturas: 0 };\n  if (fin - inicio === 1) return { pico: lecturas[inicio], lecturas: 1 };\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const primera = picoPorMitades(lecturas, inicio, medio);\n  const segunda = picoPorMitades(lecturas, medio, fin);\n  return {\n    pico: Math.max(primera.pico, segunda.pico),\n    lecturas: primera.lecturas + segunda.lecturas,\n  };\n}\n\nfunction resumirVentanas(lecturas, ventanas) {\n  const cache = new Map();\n  const picos = ventanas.map(([inicio, fin]) => {\n    const clave = inicio + \":\" + fin;\n    if (!cache.has(clave)) {\n      cache.set(clave, picoPorMitades(lecturas, inicio, fin).pico);\n    }\n    return cache.get(clave);\n  });\n  return { picos, calculadas: cache.size };\n}\n\nfunction planConLecturas(datos, lecturas, ventanas) {\n  const { vertices, tramos, consulta, obras, dependencias } = datos;\n  const plan = planificadorTesla(\n    vertices,\n    tramos,\n    consulta,\n    obras,\n    dependencias,\n  );\n  return { plan, lecturas: resumirVentanas(lecturas, ventanas) };\n}\n\nfunction calcularConMemoria(tarifas) {\n  const memo = new Map();\n  let aciertos = 0;\n  function costo(i) {\n    if (i < 0) return Infinity;\n    if (memo.has(i)) {\n      aciertos++;\n      return memo.get(i);\n    }\n    let mejor = Infinity;\n    if (tarifas[i] !== null) {\n      mejor = i === 0 ? 0 : tarifas[i] + Math.min(costo(i - 1), costo(i - 2));\n    }\n    memo.set(i, mejor);\n    return mejor;\n  }\n  const total = costo(tarifas.length - 1);\n  return {\n    costo: total === Infinity ? null : total,\n    calculados: memo.size,\n    aciertos,\n  };\n}\n\nfunction tablaDeRevision(tarifas) {\n  const costos = [];\n  for (const [i, tarifa] of tarifas.entries()) {\n    if (tarifa === null) costos.push(Infinity);\n    else if (i === 0) costos.push(0);\n    else\n      costos.push(tarifa + Math.min(costos[i - 1], costos[i - 2] ?? Infinity));\n  }\n  return costos.map((valor) => (valor === Infinity ? null : valor));\n}\n\nfunction itinerarioDeRevision(tarifas) {\n  const costos = tablaDeRevision(tarifas);\n  const costo = costos.at(-1) ?? null;\n  if (costo === null) return null;\n  const camino = [];\n  let i = tarifas.length - 1;\n  while (i > 0) {\n    camino.push(i);\n    const cercano = costos[i - 1] ?? Infinity;\n    const lejano = costos[i - 2] ?? Infinity;\n    i -= cercano <= lejano ? 1 : 2;\n  }\n  camino.push(0);\n  return { costo, camino: camino.reverse() };\n}\n\nfunction tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) => {\n      if (costo > saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n\nfunction tablaDeCambio(monedas, importe) {\n  const minimo = Array(importe + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let saldo = 1; saldo <= importe; saldo++) {\n    for (const moneda of monedas) {\n      if (moneda <= saldo) {\n        minimo[saldo] = Math.min(minimo[saldo], minimo[saldo - moneda] + 1);\n      }\n    }\n  }\n  return minimo.map((cantidad) => (cantidad === Infinity ? null : cantidad));\n}\n\nfunction presupuestoDeObras(mejoras, presupuesto, monedas, importe) {\n  const tabla = tablaDeMejoras(mejoras, presupuesto);\n  let saldo = presupuesto;\n  const obras = [];\n  for (let i = mejoras.length; i > 0; i--) {\n    if (tabla[i][saldo] === tabla[i - 1][saldo]) continue;\n    const [id, costo] = mejoras[i - 1];\n    obras.push(id);\n    saldo -= costo;\n  }\n  const minimas = tablaDeCambio(monedas, importe);\n  let cambio = null;\n  if (minimas[importe] !== null) {\n    cambio = [];\n    for (let monto = importe; monto > 0;) {\n      const moneda = monedas.find(\n        (valor) =>\n          valor <= monto && minimas[monto - valor] === minimas[monto] - 1,\n      );\n      cambio.push(moneda);\n      monto -= moneda;\n    }\n  }\n  return {\n    obras,\n    gasto: presupuesto - saldo,\n    beneficio: tabla.at(-1)[presupuesto],\n    cambio,\n  };\n}\n",
+      "solution": "function bajarMonticulo(datos, i, tamano, compara) {\n  while (2 * i + 1 < tamano) {\n    const izquierdo = 2 * i + 1;\n    const derecho = izquierdo + 1;\n    const hijo =\n      derecho < tamano && compara(datos[derecho], datos[izquierdo]) < 0\n        ? derecho\n        : izquierdo;\n    if (compara(datos[hijo], datos[i]) >= 0) return;\n    [datos[i], datos[hijo]] = [datos[hijo], datos[i]];\n    i = hijo;\n  }\n}\n\nfunction construirMonticulo(datos, compara) {\n  const copia = datos.slice();\n  for (let i = Math.floor(copia.length / 2) - 1; i >= 0; i--)\n    bajarMonticulo(copia, i, copia.length, compara);\n  return copia;\n}\n\nfunction crearColaPrioridad(datos, compara) {\n  const heap = construirMonticulo(datos, compara);\n  return {\n    tamano: () => heap.length,\n    ver: () => heap[0] ?? null,\n    agregar(valor) {\n      heap.push(valor);\n      let i = heap.length - 1;\n      while (i > 0) {\n        const padre = Math.floor((i - 1) / 2);\n        if (compara(heap[i], heap[padre]) >= 0) break;\n        [heap[i], heap[padre]] = [heap[padre], heap[i]];\n        i = padre;\n      }\n    },\n    extraer() {\n      if (!heap.length) return null;\n      const primero = heap[0];\n      const ultimo = heap.pop();\n      if (heap.length) {\n        heap[0] = ultimo;\n        bajarMonticulo(heap, 0, heap.length, compara);\n      }\n      return primero;\n    },\n  };\n}\n\nfunction crearGrafo(vertices, tramos, dirigida = true) {\n  const grafo = new Map(vertices.map((v) => [v, []]));\n  for (const [a, b, peso] of tramos) {\n    grafo.get(a).push([b, peso]);\n    if (!dirigida && a !== b) grafo.get(b).push([a, peso]);\n  }\n  return grafo;\n}\n\nfunction buscarAnchura(grafo, origen) {\n  const distancia = new Map(),\n    anterior = new Map();\n  if (!grafo.has(origen)) return { distancia, anterior };\n  const cola = [origen];\n  distancia.set(origen, 0);\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [w] of grafo.get(u)) {\n      if (distancia.has(w)) continue;\n      distancia.set(w, distancia.get(u) + 1);\n      anterior.set(w, u);\n      cola.push(w);\n    }\n  }\n  return { distancia, anterior };\n}\n\nfunction reconstruirCamino(anterior, origen, destino) {\n  const camino = [destino];\n  while (camino.at(-1) !== origen) {\n    const paso = anterior.get(camino.at(-1));\n    if (paso === undefined) return null;\n    camino.push(paso);\n  }\n  return camino.reverse();\n}\n\nfunction rutaEnParadas(grafo, origen, destino) {\n  const { distancia, anterior } = buscarAnchura(grafo, origen);\n  if (!distancia.has(destino)) return null;\n  return {\n    paradas: distancia.get(destino),\n    camino: reconstruirCamino(anterior, origen, destino),\n  };\n}\n\nfunction gradosEntrada(vertices, aristas) {\n  const grados = new Map(vertices.map((v) => [v, 0]));\n  for (const [, destino] of aristas)\n    grados.set(destino, grados.get(destino) + 1);\n  return Array.from(grados);\n}\n\nfunction ordenarObras(vertices, aristas) {\n  const grados = new Map(gradosEntrada(vertices, aristas));\n  const red = crearGrafo(\n    vertices,\n    aristas.map(([a, b]) => [a, b, 1]),\n  );\n  const orden = vertices.filter((v) => grados.get(v) === 0);\n  for (let i = 0; i < orden.length; i++) {\n    for (const [vecino] of red.get(orden[i])) {\n      const faltan = grados.get(vecino) - 1;\n      grados.set(vecino, faltan);\n      if (faltan === 0) orden.push(vecino);\n    }\n  }\n  return { orden, bloqueadas: vertices.filter((v) => grados.get(v) > 0) };\n}\n\nfunction relajarCamino(distancia, anterior, origen, destino, peso) {\n  if (!distancia.has(origen)) return false;\n  const propuesta = distancia.get(origen) + peso;\n  if (propuesta >= (distancia.get(destino) ?? Infinity)) return false;\n  distancia.set(destino, propuesta);\n  anterior.set(destino, origen);\n  return true;\n}\n\nfunction rutaConPrioridad(grafo, origen, destino, prioridad = (_, g) => g) {\n  if (!grafo.has(origen) || !grafo.has(destino)) return null;\n  const cola = crearColaPrioridad([], (a, b) => a[0] - b[0] || a[2] - b[2]);\n  const distancia = new Map([[origen, 0]]),\n    anterior = new Map();\n  let turno = 0,\n    visitados = 0;\n  cola.agregar([prioridad(origen, 0), 0, turno++, origen]);\n  while (cola.tamano()) {\n    const [, costo, , u] = cola.extraer();\n    if (costo !== distancia.get(u)) continue;\n    visitados++;\n    if (u === destino)\n      return {\n        costo,\n        camino: reconstruirCamino(anterior, origen, destino),\n        visitados,\n      };\n    for (const [w, peso] of grafo.get(u)) {\n      if (!relajarCamino(distancia, anterior, u, w, peso)) continue;\n      const nuevo = distancia.get(w);\n      cola.agregar([prioridad(w, nuevo), nuevo, turno++, w]);\n    }\n  }\n  return null;\n}\n\nfunction validarHeuristica(vertices, tramos, destino, cotas) {\n  const porVertice = new Map(cotas);\n  if (\n    porVertice.size !== vertices.length ||\n    cotas.length !== vertices.length ||\n    porVertice.get(destino) !== 0\n  )\n    return false;\n  if (\n    !vertices.every(\n      (v) =>\n        Number.isSafeInteger(porVertice.get(v)) &&\n        porVertice.get(v) >= 0 &&\n        porVertice.get(v) <= 1000000,\n    )\n  )\n    return false;\n  return tramos.every(\n    ([u, v, peso]) => porVertice.get(u) <= peso + porVertice.get(v),\n  );\n}\n\nfunction rutaGuiada(vertices, tramos, origen, destino, cotas) {\n  const heuristicaValida = validarHeuristica(vertices, tramos, destino, cotas);\n  const h = new Map(cotas);\n  const prioridad = heuristicaValida ? (v, g) => g + h.get(v) : undefined;\n  const ruta = rutaConPrioridad(\n    crearGrafo(vertices, tramos),\n    origen,\n    destino,\n    prioridad,\n  );\n  return { heuristicaValida, ruta };\n}\n\nfunction crearResidual(vertices, tramos) {\n  const residual = new Map(vertices.map((v) => [v, new Map()]));\n  for (const [u, v, capacidad] of tramos) {\n    const salidas = residual.get(u),\n      vueltas = residual.get(v);\n    salidas.set(v, (salidas.get(v) ?? 0) + capacidad);\n    if (!vueltas.has(u)) vueltas.set(u, 0);\n  }\n  return residual;\n}\n\nfunction buscarResidual(residual, origen) {\n  const anterior = new Map([[origen, null]]),\n    cola = [origen];\n  for (let i = 0; i < cola.length; i++) {\n    const u = cola[i];\n    for (const [v, capacidad] of residual.get(u)) {\n      if (capacidad <= 0 || anterior.has(v)) continue;\n      anterior.set(v, u);\n      cola.push(v);\n    }\n  }\n  return anterior;\n}\n\nfunction cuelloDeBotella(residual, camino) {\n  let cuello = Infinity;\n  for (let i = 1; i < camino.length; i++) {\n    cuello = Math.min(cuello, residual.get(camino[i - 1]).get(camino[i]));\n  }\n  return cuello;\n}\n\nfunction flujoMaximo(vertices, tramos, origen, destino) {\n  if (\n    origen === destino ||\n    !vertices.includes(origen) ||\n    !vertices.includes(destino)\n  ) {\n    return { valor: 0, alcanzables: [] };\n  }\n  const residual = crearResidual(vertices, tramos);\n  let valor = 0,\n    anterior = buscarResidual(residual, origen);\n  while (anterior.has(destino)) {\n    const camino = reconstruirCamino(anterior, origen, destino);\n    const cuello = cuelloDeBotella(residual, camino);\n    for (let i = 1; i < camino.length; i++) {\n      const u = camino[i - 1],\n        v = camino[i];\n      residual.get(u).set(v, residual.get(u).get(v) - cuello);\n      residual.get(v).set(u, residual.get(v).get(u) + cuello);\n    }\n    valor += cuello;\n    anterior = buscarResidual(residual, origen);\n  }\n  return { valor, alcanzables: vertices.filter((v) => anterior.has(v)) };\n}\n\nfunction redOperativa(vertices, tramos, cerradas) {\n  const fuera = new Set(cerradas);\n  return {\n    activas: vertices.filter((v) => !fuera.has(v)),\n    disponibles: tramos.filter(([u, v]) => !fuera.has(u) && !fuera.has(v)),\n  };\n}\n\nfunction rutasOperativas(activas, disponibles, consulta) {\n  const { origen, destino, cerradas = [], cotas = [] } = consulta;\n  const fuera = new Set(cerradas);\n  const tiempos = disponibles.map(([u, v, minutos]) => [u, v, minutos]);\n  const red = crearGrafo(activas, tiempos);\n  const menosParadas = rutaEnParadas(red, origen, destino);\n  const estimacion = cotas.filter(([v]) => !fuera.has(v));\n  const { heuristicaValida, ruta } = rutaGuiada(\n    activas,\n    tiempos,\n    origen,\n    destino,\n    estimacion,\n  );\n  return { menosParadas, rapida: ruta, heuristicaValida };\n}\n\nfunction planificadorTesla(vertices, tramos, consulta, obras, dependencias) {\n  const { activas, disponibles } = redOperativa(\n    vertices,\n    tramos,\n    consulta.cerradas ?? [],\n  );\n  const rutas = rutasOperativas(activas, disponibles, consulta);\n  const capacidades = disponibles.map(([u, v, , capacidad]) => [\n    u,\n    v,\n    capacidad,\n  ]);\n  const capacidad = flujoMaximo(\n    activas,\n    capacidades,\n    consulta.origen,\n    consulta.destino,\n  ).valor;\n  const planObras = ordenarObras(obras, dependencias);\n  return { ...rutas, capacidad, planObras };\n}\n\nfunction picoPorMitades(lecturas, inicio, fin) {\n  if (inicio === fin) return { pico: null, lecturas: 0 };\n  if (fin - inicio === 1) return { pico: lecturas[inicio], lecturas: 1 };\n  const medio = inicio + Math.floor((fin - inicio) / 2);\n  const primera = picoPorMitades(lecturas, inicio, medio);\n  const segunda = picoPorMitades(lecturas, medio, fin);\n  return {\n    pico: Math.max(primera.pico, segunda.pico),\n    lecturas: primera.lecturas + segunda.lecturas,\n  };\n}\n\nfunction resumirVentanas(lecturas, ventanas) {\n  const cache = new Map();\n  const picos = ventanas.map(([inicio, fin]) => {\n    const clave = inicio + \":\" + fin;\n    if (!cache.has(clave)) {\n      cache.set(clave, picoPorMitades(lecturas, inicio, fin).pico);\n    }\n    return cache.get(clave);\n  });\n  return { picos, calculadas: cache.size };\n}\n\nfunction planConLecturas(datos, lecturas, ventanas) {\n  const { vertices, tramos, consulta, obras, dependencias } = datos;\n  const plan = planificadorTesla(\n    vertices,\n    tramos,\n    consulta,\n    obras,\n    dependencias,\n  );\n  return { plan, lecturas: resumirVentanas(lecturas, ventanas) };\n}\n\nfunction calcularConMemoria(tarifas) {\n  const memo = new Map();\n  let aciertos = 0;\n  function costo(i) {\n    if (i < 0) return Infinity;\n    if (memo.has(i)) {\n      aciertos++;\n      return memo.get(i);\n    }\n    let mejor = Infinity;\n    if (tarifas[i] !== null) {\n      mejor = i === 0 ? 0 : tarifas[i] + Math.min(costo(i - 1), costo(i - 2));\n    }\n    memo.set(i, mejor);\n    return mejor;\n  }\n  const total = costo(tarifas.length - 1);\n  return {\n    costo: total === Infinity ? null : total,\n    calculados: memo.size,\n    aciertos,\n  };\n}\n\nfunction tablaDeRevision(tarifas) {\n  const costos = [];\n  for (const [i, tarifa] of tarifas.entries()) {\n    if (tarifa === null) costos.push(Infinity);\n    else if (i === 0) costos.push(0);\n    else\n      costos.push(tarifa + Math.min(costos[i - 1], costos[i - 2] ?? Infinity));\n  }\n  return costos.map((valor) => (valor === Infinity ? null : valor));\n}\n\nfunction itinerarioDeRevision(tarifas) {\n  const costos = tablaDeRevision(tarifas);\n  const costo = costos.at(-1) ?? null;\n  if (costo === null) return null;\n  const camino = [];\n  let i = tarifas.length - 1;\n  while (i > 0) {\n    camino.push(i);\n    const cercano = costos[i - 1] ?? Infinity;\n    const lejano = costos[i - 2] ?? Infinity;\n    i -= cercano <= lejano ? 1 : 2;\n  }\n  camino.push(0);\n  return { costo, camino: camino.reverse() };\n}\n\nfunction tablaDeMejoras(mejoras, presupuesto) {\n  const tabla = [Array(presupuesto + 1).fill(0)];\n  for (const [, costo, beneficio] of mejoras) {\n    const anterior = tabla.at(-1);\n    const fila = anterior.map((sin, saldo) => {\n      if (costo > saldo) return sin;\n      const con = beneficio + anterior[saldo - costo];\n      return Math.max(sin, con);\n    });\n    tabla.push(fila);\n  }\n  return tabla;\n}\n\nfunction tablaDeCambio(monedas, importe) {\n  const minimo = Array(importe + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let saldo = 1; saldo <= importe; saldo++) {\n    for (const moneda of monedas) {\n      if (moneda <= saldo) {\n        minimo[saldo] = Math.min(minimo[saldo], minimo[saldo - moneda] + 1);\n      }\n    }\n  }\n  return minimo.map((cantidad) => (cantidad === Infinity ? null : cantidad));\n}\n\nfunction presupuestoDeObras(mejoras, presupuesto, monedas, importe) {\n  const tabla = tablaDeMejoras(mejoras, presupuesto);\n  let saldo = presupuesto;\n  const obras = [];\n  for (let i = mejoras.length; i > 0; i--) {\n    if (tabla[i][saldo] === tabla[i - 1][saldo]) continue;\n    const [id, costo] = mejoras[i - 1];\n    obras.push(id);\n    saldo -= costo;\n  }\n  const minimas = tablaDeCambio(monedas, importe);\n  let cambio = null;\n  if (minimas[importe] !== null) {\n    cambio = [];\n    for (let monto = importe; monto > 0;) {\n      const moneda = monedas.find(\n        (valor) =>\n          valor <= monto && minimas[monto - valor] === minimas[monto] - 1,\n      );\n      cambio.push(moneda);\n      monto -= moneda;\n    }\n  }\n  return {\n    obras: obras.reverse(),\n    gasto: presupuesto - saldo,\n    beneficio: tabla.at(-1)[presupuesto],\n    cambio,\n  };\n}\n",
+      "entrypoint": "presupuestoDeObras",
+      "cases": [
+        {
+          "name": "Dos mejoras y dos monedas",
+          "args": [
+            [
+              [
+                "Rampa",
+                2,
+                4
+              ],
+              [
+                "Luz",
+                3,
+                6
+              ],
+              [
+                "Paso",
+                4,
+                7
+              ]
+            ],
+            5,
+            [
+              1,
+              3,
+              4
+            ],
+            6
+          ],
+          "expected": {
+            "obras": [
+              "Rampa",
+              "Luz"
+            ],
+            "gasto": 5,
+            "beneficio": 10,
+            "cambio": [
+              3,
+              3
+            ]
+          },
+          "preserveArgs": true
+        },
+        {
+          "name": "Empate de mejora e imposible pago",
+          "args": [
+            [
+              [
+                "A",
+                2,
+                5
+              ],
+              [
+                "B",
+                2,
+                5
+              ]
+            ],
+            2,
+            [
+              2
+            ],
+            3
+          ],
+          "expected": {
+            "obras": [
+              "A"
+            ],
+            "gasto": 2,
+            "beneficio": 5,
+            "cambio": null
+          },
+          "preserveArgs": true
+        },
+        {
+          "name": "Pago de cero e inversión sin gasto",
+          "args": [
+            [
+              [
+                "Rampa",
+                2,
+                4
+              ],
+              [
+                "Luz",
+                3,
+                6
+              ],
+              [
+                "Paso",
+                4,
+                7
+              ]
+            ],
+            0,
+            [],
+            0
+          ],
+          "expected": {
+            "obras": [],
+            "gasto": 0,
+            "beneficio": 0,
+            "cambio": []
+          },
+          "preserveArgs": true
+        },
+        {
+          "name": "Monedas empatadas",
+          "args": [
+            [],
+            0,
+            [
+              4,
+              3,
+              2
+            ],
+            6
+          ],
+          "expected": {
+            "obras": [],
+            "gasto": 0,
+            "beneficio": 0,
+            "cambio": [
+              4,
+              2
+            ]
+          },
+          "preserveArgs": true
+        },
+        {
+          "name": "Conserva tablaDeCambio",
+          "args": [
+            [
+              1,
+              3,
+              4
+            ],
+            6
+          ],
+          "expected": [
+            0,
+            1,
+            2,
+            1,
+            1,
+            2,
+            2
+          ],
+          "preserveArgs": true,
+          "entrypoint": "tablaDeCambio"
+        },
+        {
+          "name": "Conserva ruta y capacidad tras cerrar B",
+          "args": [
+            [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            [
+              [
+                "A",
+                "B",
+                2,
+                3
+              ],
+              [
+                "B",
+                "C",
+                3,
+                2
+              ],
+              [
+                "A",
+                "C",
+                9,
+                1
+              ]
+            ],
+            {
+              "origen": "A",
+              "destino": "C",
+              "cotas": [
+                [
+                  "A",
+                  5
+                ],
+                [
+                  "B",
+                  3
+                ],
+                [
+                  "C",
+                  0
+                ],
+                [
+                  "D",
+                  0
+                ]
+              ],
+              "cerradas": [
+                "B"
+              ]
+            },
+            [
+              "Inspección",
+              "Corte"
+            ],
+            [
+              [
+                "Corte",
+                "Inspección"
+              ]
+            ]
+          ],
+          "expected": {
+            "menosParadas": {
+              "paradas": 1,
+              "camino": [
+                "A",
+                "C"
+              ]
+            },
+            "rapida": {
+              "costo": 9,
+              "camino": [
+                "A",
+                "C"
+              ],
+              "visitados": 2
+            },
+            "heuristicaValida": true,
+            "capacidad": 1,
+            "planObras": {
+              "orden": [
+                "Corte",
+                "Inspección"
+              ],
+              "bloqueadas": []
+            }
+          },
+          "preserveArgs": true,
+          "entrypoint": "planificadorTesla"
+        },
+        {
+          "name": "Conserva la entrega anterior",
+          "args": [
+            [
+              0,
+              2,
+              5,
+              1,
+              4
+            ]
+          ],
+          "expected": {
+            "costo": 7,
+            "camino": [
+              0,
+              1,
+              3,
+              4
+            ]
+          },
+          "preserveArgs": true,
+          "entrypoint": "itinerarioDeRevision"
+        }
+      ],
+      "hint": "Salta la mejora si la celda vale lo mismo que la de arriba.",
+      "hints": [
+        "Cuando un monto es posible, cada moneda seleccionada reduce el mínimo pendiente exactamente en uno."
+      ],
+      "retryFeedback": "Cuando un monto es posible, cada moneda seleccionada reduce el mínimo pendiente exactamente en uno.",
+      "explanation": "El gasto es lo que descontaste. Las monedas se recuperan en orden de elección y un pago imposible queda en null.",
+      "learningStep": {
+        "project": "tesla-metro",
+        "phase": "integrar",
+        "label": "Integrar y depurar",
+        "input": "Continúa desde el código que aprobaste en el paso anterior.",
+        "output": "Código comprobado de presupuestoDeObras y bitácora.",
+        "reflection": "Comprueba gasto, beneficio y desempate. Luego indica cuánto suma el pago reconstruido.",
+        "requires": [
+          "reescribir-operacion"
+        ],
+        "from": "algoritmia/pd-dp2/reescribir-operacion"
+      }
+    },
+    {
+      "id": "aplicar-otro-caso",
+      "type": "javascript",
+      "concept": "algoritmia.pd-dp2.reconstruccion-de-la-solucion",
+      "prompt": "Una biblioteca digital vende paquetes de créditos repetibles. Devuelve la cantidad mínima de paquetes para obtener exactamente los créditos pedidos, o null si no se puede.",
+      "starter": "",
+      "solution": "function tablaDeCambio(monedas, importe) {\n  const minimo = Array(importe + 1).fill(Infinity);\n  minimo[0] = 0;\n  for (let saldo = 1; saldo <= importe; saldo++) {\n    for (const moneda of monedas) {\n      if (moneda <= saldo) {\n        minimo[saldo] = Math.min(minimo[saldo], minimo[saldo - moneda] + 1);\n      }\n    }\n  }\n  return minimo.map((cantidad) => (cantidad === Infinity ? null : cantidad));\n}\nfunction recargasMinimas(paquetes, creditos) {\n  return tablaDeCambio(paquetes, creditos)[creditos];\n}\n",
+      "entrypoint": "recargasMinimas",
+      "cases": [
+        {
+          "name": "El paquete mayor no conviene",
+          "args": [
+            [
+              2,
+              5,
+              7
+            ],
+            10
+          ],
+          "expected": 2,
+          "preserveArgs": true
+        },
+        {
+          "name": "Sin monto exacto",
+          "args": [
+            [
+              4,
+              6
+            ],
+            7
+          ],
+          "expected": null,
+          "preserveArgs": true
+        },
+        {
+          "name": "Cero créditos",
+          "args": [
+            [],
+            0
+          ],
+          "expected": 0,
+          "preserveArgs": true
+        }
+      ],
+      "hint": "Define un estado por total exacto de créditos.",
+      "hints": [
+        "Deja que los estados pequeños se reutilicen al elegir el último paquete."
+      ],
+      "retryFeedback": "Deja que los estados pequeños se reutilicen al elegir el último paquete.",
+      "explanation": "El paquete de mayor tamaño puede dejar un resto imposible o llevar a más compras.",
+      "followUp": {
+        "requires": [
+          "integrar-tesla"
+        ],
+        "reason": "Aplica el modelo en un problema distinto después de cerrar tu entrega."
+      }
+    }
+  ],
+  "traceGame": {
+    "title": "Lee la fila anterior y reconstruye",
+    "brief": "Rampa cuesta 2 y aporta 4, Luz cuesta 3 y aporta 6, Paso cuesta 4 y aporta 7. Hay presupuesto 5. Además, calcula cambio para 6 con [1,3,4].",
+    "rounds": [
+      {
+        "prompt": "Para probar Paso en B(3,5), ¿cuál es la celda restante?",
+        "options": [
+          "B(2,1)",
+          "B(3,1)",
+          "B(2,5)"
+        ],
+        "answer": 0,
+        "explanation": "Hay que descontar 4 y continuar sin volver a considerar Paso."
+      },
+      {
+        "prompt": "¿Qué beneficio gana entre omitir Paso con 10 e incluirlo con 7?",
+        "options": [
+          "7",
+          "10",
+          "17"
+        ],
+        "answer": 1,
+        "explanation": "Las dos decisiones son alternativas."
+      },
+      {
+        "prompt": "¿Qué propuesta usa M(3) al pagar 6?",
+        "options": [
+          "Terminar con una moneda de 4",
+          "Registrar que no hay cambio",
+          "Terminar con una moneda de 3"
+        ],
+        "answer": 2,
+        "explanation": "Lo que falta tras una moneda de 3 es el monto 3."
+      },
+      {
+        "prompt": "¿Qué indica B(i,s)=B(i−1,s) en el contrato?",
+        "options": [
+          "Podemos omitir la mejora i",
+          "Es obligatorio elegir la mejora i",
+          "El presupuesto se agotó"
+        ],
+        "answer": 0,
+        "explanation": "La igualdad indica que omitirla mantiene el valor óptimo."
+      }
+    ]
+  },
+  "sources": [
+    {
+      "title": "MIT 6.006 · Definición, orden y reconstrucción de subproblemas",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/28461a74f81101874a13d9679a40584d_MIT6_006S20_lec16.pdf"
+    },
+    {
+      "title": "MIT 6.006 · Edición, mochila, intervalos y coste pseudopolinómico",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/06fe52fd13d711cb32dd0e5c6c8f0980_MIT6_006F11_lec21_orig.pdf"
+    }
+  ],
+  "coverage": {
+    "algoritmia.pd-dp2.mochila-0-1": {
+      "explanationExcerpt": "En mochila 0/1 cada mejora se elige una vez o se descarta. El estado B(i,s) es el mayor benefi",
+      "assessmentIds": [
+        "pregunta-1",
+        "pregunta-2"
+      ]
+    },
+    "algoritmia.pd-dp2.cambio-de-monedas": {
+      "explanationExcerpt": "Con monedas ilimitadas es distinto: M(t) es la menor cantidad para sumar exactamente t. M(0)=0",
+      "assessmentIds": [
+        "pregunta-3"
+      ]
+    },
+    "algoritmia.pd-dp2.reconstruccion-de-la-solucion": {
+      "explanationExcerpt": "Reconstruir consiste en volver de la celda óptima a las decisiones que pudieron producirla. En",
+      "assessmentIds": [
+        "pregunta-4",
+        "pregunta-5"
+      ]
+    }
+  },
+  "learningDesign": {
+    "assumptions": [
+      "Hasta 80 mejoras [id,costo,beneficio] con códigos únicos, costes enteros positivos y beneficios enteros no negativos de máximo 1 000 000. Presupuesto e importe entre 0 y 2 048. Monedas de valor entero positivo, con cantidad ilimitada. Si empatan dos selecciones, omite la última mejora cuando ambas opciones dan igual beneficio. En cambio, al reconstruir prueba las denominaciones en orden de entrada."
+    ],
+    "workedExample": {
+      "problem": "Rampa cuesta 2 y aporta 4, Luz cuesta 3 y aporta 6, Paso cuesta 4 y aporta 7. Hay presupuesto 5. Además, calcula cambio para 6 con [1,3,4].",
+      "reasoning": "Antes de Paso, la celda de saldo 5 vale 10 con Rampa y Luz. Incluir Paso deja saldo 1 y aporta 7. Conserva 10. Para pagar 6, al probar la última moneda 3 consultas M(3)=1.",
+      "result": "La decisión usa Rampa y Luz, con gasto 5 y beneficio 10. El cambio exacto usa [3,3]."
+    },
+    "transferActivityIds": [
+      "aplicar-otro-caso"
+    ]
+  },
+  "technicalReview": {
+    "verifiedOn": "2026-11-28",
+    "reviewDue": "2027-05-05",
+    "technologyRefs": [
+      "foundations",
+      "web"
+    ],
+    "testedVersions": [],
+    "note": "JavaScript estándar y contratos de tamaños y enteros explícitos.",
+    "policyDigest": "7c7141c8005c40a8134b3b9bfef79598ca2e4fbc751625f389198acb528c149d"
+  },
+  "learningProject": {
+    "id": "tesla-metro",
+    "name": "Tesla Metro",
+    "version": 1,
+    "increment": "Modelar selección 0/1 y cambio ilimitado, comprobar sus diferencias y reconstruir qué proyectos o monedas eligió el algoritmo.",
+    "previous": "algoritmia/pd-dp1/integrar-tesla",
+    "followUpIds": [
+      "aplicar-otro-caso"
+    ]
+  }
+}

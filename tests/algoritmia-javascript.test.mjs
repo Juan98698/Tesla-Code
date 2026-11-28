@@ -70,6 +70,11 @@ const PUBLISHED = [
   'gr-flujo',
   'gr-bipartito',
   'tm-cp4',
+  'pd-dyc',
+  'pd-dp1',
+  'pd-dp2',
+  'pd-dp3',
+  'pd-dp4',
 ];
 const withTransfer = PUBLISHED.slice(9);
 const loadLesson = (id) => read(`content/lessons/algoritmia/${id}.json`);
@@ -193,6 +198,101 @@ const solutionFor = (lesson, activity, fn) =>
   new Function(
     loadLesson(lesson).activities.find((item) => item.id === activity).solution + '\nreturn ' + fn,
   )();
+
+test('memoización y tabulación coinciden con recorrer todos los caminos pequeños de inspección', () => {
+  const { calcularConMemoria, tablaDeRevision, itinerarioDeRevision } = solutionFor(
+    'pd-dp1',
+    'integrar-tesla',
+    '({ calcularConMemoria, tablaDeRevision, itinerarioDeRevision })',
+  );
+  const opciones = [null, 0, 3];
+  for (let codigo = 0; codigo < opciones.length ** 5; codigo++) {
+    const tarifas = Array.from({ length: 5 }, (_, i) => opciones[Math.floor(codigo / 3 ** i) % 3]);
+    function visitar(i, costo) {
+      if (i >= tarifas.length || tarifas[i] === null) return Infinity;
+      const acumulado = costo + (i === 0 ? 0 : tarifas[i]);
+      if (i === tarifas.length - 1) return acumulado;
+      return Math.min(visitar(i + 1, acumulado), visitar(i + 2, acumulado));
+    }
+    const minimo = visitar(0, 0);
+    const esperado = minimo === Infinity ? null : minimo;
+    assert.equal(calcularConMemoria(tarifas).costo, esperado);
+    assert.equal(tablaDeRevision(tarifas).at(-1), esperado);
+    const ruta = itinerarioDeRevision(tarifas);
+    if (esperado === null) {
+      assert.equal(ruta, null);
+      continue;
+    }
+    assert.equal(ruta.camino[0], 0);
+    assert.equal(ruta.camino.at(-1), tarifas.length - 1);
+    const saltos = ruta.camino.slice(1);
+    assert.ok(saltos.every((i, j) => tarifas[i] !== null && [1, 2].includes(i - ruta.camino[j])));
+    assert.equal(
+      saltos.reduce((suma, i) => suma + tarifas[i], 0),
+      esperado,
+    );
+    assert.equal(ruta.costo, esperado);
+  }
+});
+
+test('mochila selecciona un conjunto de beneficio máximo sin repetir obras ni exceder el saldo', () => {
+  const presupuestoDeObras = solutionFor('pd-dp2', 'integrar-tesla', 'presupuestoDeObras');
+  const mejoras = [
+    ['A', 1, 0],
+    ['B', 2, 3],
+    ['C', 2, 3],
+    ['D', 4, 7],
+  ];
+  for (let saldo = 0; saldo <= 10; saldo++) {
+    let optimo = 0;
+    for (let mascara = 0; mascara < 2 ** mejoras.length; mascara++) {
+      const subconjunto = mejoras.filter((_, i) => mascara & (1 << i));
+      const gasto = subconjunto.reduce((total, [, costo]) => total + costo, 0);
+      if (gasto <= saldo)
+        optimo = Math.max(
+          optimo,
+          subconjunto.reduce((total, [, , valor]) => total + valor, 0),
+        );
+    }
+    const plan = presupuestoDeObras(mejoras, saldo, [1, 3, 4], 6);
+    const elegidas = mejoras.filter(([id]) => plan.obras.includes(id));
+    assert.equal(plan.obras.length, elegidas.length);
+    assert.equal(
+      plan.gasto,
+      elegidas.reduce((total, [, costo]) => total + costo, 0),
+    );
+    assert.ok(plan.gasto <= saldo);
+    assert.equal(
+      elegidas.reduce((total, [, , valor]) => total + valor, 0),
+      optimo,
+    );
+    assert.equal(plan.beneficio, optimo);
+    assert.deepEqual(plan.cambio, [3, 3]);
+  }
+});
+
+test('la rejilla de una fila y la tabla completa coinciden con enumerar los caminos permitidos', () => {
+  const { tablaDePlano, costoDePlanoEnFila } = solutionFor(
+    'pd-dp4',
+    'integrar-tesla',
+    '({ tablaDePlano, costoDePlanoEnFila })',
+  );
+  for (let mascara = 0; mascara < 2 ** 9; mascara++) {
+    const plano = Array.from({ length: 3 }, (_, i) =>
+      Array.from({ length: 3 }, (_, j) => (mascara & (1 << (3 * i + j)) ? null : (i + 2 * j) % 4)),
+    );
+    function caminar(i, j) {
+      const celda = plano[i]?.[j];
+      if (celda == null) return Infinity;
+      if (i === 2 && j === 2) return celda;
+      return celda + Math.min(caminar(i + 1, j), caminar(i, j + 1));
+    }
+    const minimo = caminar(0, 0);
+    const esperado = minimo === Infinity ? null : minimo;
+    assert.equal(tablaDePlano(plano).at(-1).at(-1), esperado);
+    assert.equal(costoDePlanoEnFila(plano), esperado);
+  }
+});
 
 test('Floyd–Warshall, Dijkstra y A* coinciden con los costes de caminos simples', () => {
   const { costosPorTodos, rutaRapida, rutaGuiada } = solutionFor(
