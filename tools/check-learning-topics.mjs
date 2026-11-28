@@ -2,19 +2,24 @@ import { readFileSync } from 'node:fs';
 import { indexRoute } from '../js/domain/curriculum.js';
 import { guideErrors, topicIndex } from '../js/domain/topics.js';
 import { javascriptExerciseErrors } from '../js/domain/javascript-exercise.js';
-import { mathCoverageErrors, editorialCoverageErrors } from './learning-content-audit.mjs';
+import {
+  mathCoverageErrors,
+  editorialCoverageErrors,
+  conceptCatalogErrors,
+} from './learning-content-audit.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const route = indexRoute(read('content/curriculum/fundamentos.json'));
 const catalog = read('content/learning/javascript-guides.json');
-const { guides, workshops, walkthroughs, searchTerms } = catalog;
+const conceptCatalog = read('content/learning/javascript-concepts.json');
+const { guides, workshops, walkthroughs } = catalog;
 const errors = guideErrors(guides, route);
 errors.push(...mathCoverageErrors(catalog));
 errors.push(...editorialCoverageErrors(catalog));
-const topics = topicIndex(route, guides, searchTerms);
-if (new Set(topics.map((topic) => topic.id)).size !== topics.length)
-  errors.push('Hay temas repetidos.');
+errors.push(...conceptCatalogErrors(conceptCatalog, route, guides));
+const topics = topicIndex(conceptCatalog);
 for (const [id, item] of [
+  ...topics.filter((topic) => topic.body).map((topic) => [topic.id, topic.body]),
   ...guides.map((guide) => [guide.id, guide]),
   ...Object.entries(workshops),
 ]) {
@@ -44,5 +49,5 @@ for (const [id, steps] of Object.entries(walkthroughs)) {
 }
 if (errors.length) throw Error(errors.join('\n'));
 console.log(
-  `✓ ${topics.length} temas consultables: ${guides.length} fichas complementarias y ${topics.length - guides.length} lecciones reutilizadas.`,
+  `✓ ${topics.length} fichas por concepto, ${conceptCatalog.groups.length} bloques y ${Object.keys(conceptCatalog.aliases).length} lecciones de referencia.`,
 );

@@ -13,7 +13,6 @@ import {
   mountTopicLearning,
   mountTopicExercise,
   mountWalkthrough,
-  consultationTheory,
   mountTopicReasoning,
 } from '../js/features/topic-learning.js';
 import { javascriptExerciseErrors } from '../js/domain/javascript-exercise.js';
@@ -27,13 +26,14 @@ import {
   MATH_METHODS,
   MATH_CONSTANTS,
   editorialCoverageErrors,
+  conceptCatalogErrors,
   codeEvidence,
 } from '../tools/learning-content-audit.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const route = indexRoute(read('content/curriculum/fundamentos.json'));
 const catalog = read('content/learning/javascript-guides.json');
-const loadLesson = async (_, id) => read(`content/lessons/fundamentos/${id}.json`);
+const concepts = read('content/learning/javascript-concepts.json');
 const context = (topic) => ({
   routes: [route],
   state: { completed: [], xp: 100, bookmarks: ['fundamentos/js-tu-primer-programa'] },
@@ -57,19 +57,23 @@ const options = {
     },
   }),
 };
-const dependencies = { loadGuides: async () => catalog, loadLesson, exerciseOptions: options };
+const dependencies = {
+  loadConcepts: async () => concepts,
+  loadGuides: async () => catalog,
+  exerciseOptions: options,
+};
 
 test('method signatures and structure names find their actual lessons without requiring title wording', () => {
-  const topics = topicIndex(route, catalog.guides, catalog.searchTerms);
+  const topics = topicIndex(concepts);
   for (const [query, id] of [
-    ['.map', 'js-transformar-map'],
-    ['.reduce()', 'js-reducir-acumulador'],
-    ['método .filter', 'js-filtrar-encontrar'],
-    ['Array.prototype.map()', 'js-transformar-map'],
+    ['.map', 'map'],
+    ['.reduce()', 'reduce'],
+    ['método .filter', 'filter'],
+    ['Array.prototype.map()', 'map'],
     ['Object.entries()', 'consulta-claves-valores'],
-    ['colas', 'js-pila-y-cola'],
-    ['queues', 'js-pila-y-cola'],
-    ['pilas', 'js-pila-de-cambios'],
+    ['colas', 'colas'],
+    ['queues', 'colas'],
+    ['pilas', 'pilas'],
     ['.includes()', 'consulta-includes'],
     ['Array.prototype.includes', 'consulta-includes'],
     ['String.prototype.includes()', 'consulta-includes'],
@@ -82,78 +86,74 @@ test('method signatures and structure names find their actual lessons without re
       filterTopics(topics, query).some((topic) => topic.id === id),
       query,
     );
-  assert.equal(filterTopics(topics, '.map')[0].id, 'js-transformar-map');
+  assert.equal(filterTopics(topics, '.map')[0].id, 'map');
   assert.deepEqual(
     filterTopics(topics, '.map').map((topic) => topic.id),
-    ['js-transformar-map'],
+    ['map'],
   );
   assert.deepEqual(
     filterTopics(topics, '').map((topic) => topic.id),
     topics.map((topic) => topic.id),
   );
   assert.equal(filterTopics(topics, 'función inexistente').length, 0);
-  assert.throws(() => topicIndex(route, catalog.guides, { unknown: ['.map()'] }), /búsqueda/);
-  assert.throws(
-    () => topicIndex(route, catalog.guides, { 'js-transformar-map': [null] }),
-    /búsqueda/,
-  );
+  assert.equal(filterTopics(topics, '??')[0].id, 'consulta-opcional-nullish');
+  assert.equal(filterTopics(topics, '===')[0].id, 'comparacion');
+  assert.equal(filterTopics(topics, '||')[0].id, 'logicos');
+  assert.equal(filterTopics(topics, '=>')[0].id, 'flecha');
+  assert.ok(filterTopics(topics, 'SOLID').some((entry) => entry.id === 'solid-dip'));
 });
 
-test('topic index reuses the complete current edition, orders extensions and leaves progression untouched', () => {
+test('the concept catalogue is sequential, covers every published lesson and has independent theory', () => {
   const before = JSON.stringify(route);
-  const entries = topicIndex(route, catalog.guides, catalog.searchTerms);
-  assert.equal(entries.length, 111);
-  assert.equal(entries.filter((entry) => entry.kind === 'lesson').length, 78);
-  assert.equal(new Set(entries.map((entry) => entry.id)).size, 111);
-  assert.deepEqual(
-    entries.filter((entry) => entry.collection === 'route').map((entry) => entry.id),
-    route.lessons.filter((lesson) => lesson.status === 'published').map((lesson) => lesson.id),
-  );
-  assert.deepEqual(
-    entries
-      .map((entry) => entry.collection)
-      .filter((value, index, array) => array.indexOf(value) === index),
-    ['route', 'companion', 'mathematics'],
-  );
-  assert.equal(entries.filter((entry) => entry.collection === 'mathematics').length, 6);
-  assert.equal(
-    entries.find((entry) => entry.id === 'consulta-math-hiperbolicas').collection,
-    'mathematics',
-  );
-  assert.throws(
-    () => topicIndex(route, [{ ...catalog.guides[0], collection: 'unknown' }]),
-    /Colección/,
-  );
-  const positions = new Map(entries.map((entry, index) => [entry.id, index]));
-  for (const guide of catalog.guides)
-    for (const required of guide.requires)
-      assert.ok(
-        positions.get(required) < positions.get(guide.id),
-        `${guide.id}: la base ${required} debe aparecer antes`,
-      );
+  const entries = topicIndex(concepts);
+  assert.deepEqual(conceptCatalogErrors(concepts, route, catalog.guides), []);
   assert.deepEqual(guideErrors(catalog.guides, route), []);
+  assert.equal(entries.filter((entry) => entry.guide).length, 33);
+  assert.equal(Object.keys(concepts.aliases).length, 78);
+  assert.equal(entries.find((entry) => entry.id === 'consulta-math-hiperbolicas').optional, true);
+  assert.equal(entries.find((entry) => entry.id === 'solid-dip').optional, true);
   assert.equal(filterTopics(entries, 'TERNARIO')[0].id, 'consulta-ternario');
   assert.equal(filterTopics(entries, 'forEach')[0].id, 'consulta-for-each');
-  assert.ok(filterTopics(entries, 'Condicionál if').some((topic) => topic.id === 'js-decisiones'));
-  assert.ok(filterTopics(entries, 'funciones retorno').length);
-  assert.equal(filterTopics(entries, 'inexistente').length, 0);
+  assert.ok(filterTopics(entries, 'Condicionál if').some((topic) => topic.id === 'if-else'));
   assert.equal(topicHref('consulta-switch'), '#/practica/javascript/temas/consulta-switch');
   assert.equal(accessState(route, 'js-decisiones', new Set()).status, 'locked');
   assert.equal(JSON.stringify(route), before);
-  assert.throws(() => topicIndex(route, [{ id: 'bad', after: 'missing' }]), /Referencia/);
-  const invalid = [
-    {
-      id: route.lessons[0].id,
-      after: 'missing',
-      requires: [],
-      sections: [],
-      sources: [],
-      guided: {},
-      bug: {},
-      challenge: {},
-    },
-  ];
-  assert.ok(guideErrors(invalid, route).length >= 8);
+  const broken = structuredClone(concepts);
+  broken.groups[0].topics[0].requires.push('solid-dip');
+  delete broken.groups[0].topics[0].body.experiment;
+  delete broken.aliases['js-cambios-con-let'];
+  broken.aliases['js-datos-con-const'] = 'let';
+  const errors = conceptCatalogErrors(broken, route, catalog.guides);
+  assert.ok(errors.some((error) => /fuera de secuencia/.test(error)));
+  assert.ok(errors.some((error) => /Ficha sin teoría/.test(error)));
+  assert.ok(errors.some((error) => /sin concepto de referencia/.test(error)));
+  assert.ok(errors.some((error) => /Redirección inválida/.test(error)));
+  assert.ok(guideErrors([{ id: route.lessons[0].id, after: 'missing' }], route).length >= 8);
+});
+
+test('new runnable examples and guided practice agree with the JavaScript evaluator', async () => {
+  let checked = 0;
+  for (const { body, id } of topicIndex(concepts)) {
+    if (!body || body.example.environment === 'local') continue;
+    const example = body.example;
+    const result = await runJavaScriptAsync(
+      example.code,
+      example.sample ?? { name: id, stdout: example.stdout, stdin: example.stdin },
+      false,
+      example.sample?.entrypoint,
+    );
+    assert.equal(result.result.passed, true, id + ': ' + JSON.stringify(result.result));
+    checked++;
+    if (!body.guided) continue;
+    let needsRepair = false;
+    for (const item of body.guided.cases) {
+      const run = (code) => runJavaScriptAsync(code, item, false, body.guided.entrypoint);
+      assert.equal((await run(body.guided.solution)).result.passed, true, id);
+      needsRepair ||= !(await run(body.guided.starter)).result.passed;
+    }
+    assert.equal(needsRepair, true, id);
+  }
+  assert.ok(checked > 80);
 });
 
 test('every guide links its practical contract, operation training and independent application', () => {
@@ -311,7 +311,7 @@ test('every reviewed Math operation has a located explanation, executable exampl
   assert.equal(MATH_METHODS.length, 37);
   assert.equal(MATH_CONSTANTS.length, 8);
   assert.deepEqual(mathCoverageErrors(catalog), []);
-  const topics = topicIndex(route, catalog.guides, catalog.searchTerms);
+  const topics = topicIndex(concepts);
   for (const [kind, names] of [
     ['methods', MATH_METHODS],
     ['constants', MATH_CONSTANTS],
@@ -340,9 +340,7 @@ test('every reviewed Math operation has a located explanation, executable exampl
     ['Math.sumPrecise', 'consulta-math-suma-precisa'],
   ])
     assert.ok(
-      filterTopics(topicIndex(route, catalog.guides, catalog.searchTerms), query).some(
-        (topic) => topic.id === id,
-      ),
+      filterTopics(topicIndex(concepts), query).some((topic) => topic.id === id),
       query,
     );
 });
@@ -420,14 +418,6 @@ test('prepared traces explain steps, escape source and can move backwards', (t) 
   assert.equal(root.querySelector('[data-trace-forward]').disabled, true);
   root.querySelector('[data-trace-back]').click();
   assert.match(root.querySelector('[role=status]').textContent, /primero/);
-  assert.match(
-    consultationTheory(
-      document,
-      '<h3>Concepto</h3><p>Base</p><h3>Contrato acumulativo de tu proyecto</h3><p>Conservado</p>',
-    ),
-    /topic-project-details/,
-  );
-  assert.equal(consultationTheory(document, '<p>Base</p>'), '<p>Base</p>');
 });
 
 test('free consultation runs, offers progressive hints and saves drafts without changing route progress', async (t) => {
@@ -467,20 +457,34 @@ test('free consultation runs, offers progressive hints and saves drafts without 
   dispose();
 });
 
-test('route teaching, prepared traces, audio and transfer use separate consultation drafts', async (t) => {
+test('lesson redirects open the new concept and preserve the previous editable work as a reference', async (t) => {
   installDOM(t);
   const root = document.querySelector('#root');
-  const dispose = await mountTopicLearning(root, context('js-cambios-con-let'), dependencies);
+  const previousKey =
+    'teslacode:draft:v1:topics/js-cambios-con-let/js-cambios-con-let-topic-guided';
+  localStorage.setItem(previousKey, 'console.log("<img>");');
+  const dispose = await mountTopicLearning(root, context('js-cambios-con-let'), {
+    ...dependencies,
+    loadGuides: () => {
+      throw Error('Las fichas antiguas se solicitan bajo demanda.');
+    },
+  });
   await until(() => root.querySelector('[data-topic-exercise]'));
-  assert.ok(root.querySelector('.topic-project-details'));
-  assert.ok(root.querySelector('.topic-guided'));
+  assert.equal(location.hash, topicHref('let'));
+  assert.match(root.querySelector('article > h2').textContent, /let y reasignación/);
   assert.ok(root.querySelector('.topic-walkthrough'));
-  assert.equal(root.querySelectorAll('[data-topic-exercise]').length, 3);
+  assert.equal(root.querySelectorAll('[data-topic-exercise]').length, 1);
+  assert.ok(root.querySelector('#lesson').textContent.includes('visitas = visitas + 1'));
+  assert.ok(
+    root.querySelector('article').textContent.includes('Borradores de la consulta anterior'),
+  );
+  assert.equal(root.querySelector('img'), null);
+  assert.equal(localStorage.getItem(previousKey), 'console.log("<img>");');
   const prediction = root.querySelector('.example-prediction textarea');
-  change(prediction, 'pendiente y confirmada');
-  assert.match(
-    localStorage.getItem('teslacode:prediction:v1:topics/js-cambios-con-let/js-cambios-con-let-e1'),
-    /confirmada/,
+  change(prediction, 'Sube de dos a tres');
+  assert.equal(
+    localStorage.getItem('teslacode:prediction:v1:topics/let/let-example'),
+    'Sube de dos a tres',
   );
   assert.ok(root.querySelector('#lesson-audio'));
   assert.match(root.querySelector('.topic-footer').textContent, /pasos previos/);
@@ -571,7 +575,7 @@ test('every published topic provides readable theory when mounted in the laborat
   installDOM(t, '<main data-lab="practice-hub"><div id="root"></div></main>');
   const speech = installSpeechMock();
   const root = document.querySelector('#root');
-  for (const topic of topicIndex(route, catalog.guides)) {
+  for (const topic of topicIndex(concepts)) {
     const ctx = context(topic.id);
     const before = JSON.stringify(ctx.state);
     const dispose = await mountTopicLearning(root, ctx, dependencies);
@@ -586,51 +590,55 @@ test('every published topic provides readable theory when mounted in the laborat
   }
 });
 
-test('failed loads can retry; late responses never replace the newly selected topic', async (t) => {
+test('failed guide loads can retry and late responses leave the concept already selected by keyboard', async (t) => {
   installDOM(t);
   const root = document.querySelector('#root');
   let calls = 0,
     release;
-  const dispose = await mountTopicLearning(root, context('js-tu-primer-programa'), {
+  const dispose = await mountTopicLearning(root, context('consulta-ternario'), {
     ...dependencies,
-    loadLesson: async (_, id) => {
+    loadGuides: async () => {
       calls++;
       if (calls === 1) throw Error('red');
-      if (calls === 2)
-        return new Promise((resolve) => {
-          release = () => resolve(read('content/lessons/fundamentos/js-tu-primer-programa.json'));
-        });
-      return loadLesson(_, id);
+      return new Promise((resolve) => {
+        release = () => resolve(catalog);
+      });
     },
   });
   await until(() => root.querySelector('[data-topic-retry]'));
   root.querySelector('[data-topic-retry]').click();
   await until(() => release);
-  change(root.querySelector('#topic-search'), 'ternario');
-  root.querySelector('a[data-topic="consulta-ternario"]').click();
-  await until(() => root.querySelector('[data-topic-exercise]'));
+  const search = root.querySelector('#topic-search');
+  search.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter' }));
+  assert.ok(root.querySelector('[data-topic-retry]') === null);
+  change(search, 'let');
+  search.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter' }));
+  await until(() => root.querySelector('article > h2'));
   release();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.match(root.querySelector('article > h2').textContent, /ternario/);
+  assert.equal(root.querySelector('article > h2').textContent, 'let y reasignación');
   dispose();
 });
 
-test('unknown direct links remain recoverable and detached consultation ignores pending data', async (t) => {
+test('unknown links recover and detached consultation ignores pending data', async (t) => {
   installDOM(t);
   const root = document.querySelector('#root');
   let release;
   const dispose = await mountTopicLearning(root, context('missing'), {
     ...dependencies,
-    loadLesson: () =>
+    loadGuides: () =>
       new Promise((resolve) => {
         release = resolve;
       }),
   });
   assert.match(root.querySelector('article').textContent, /Tema no encontrado/);
   root.querySelector('article a').click();
+  assert.equal(root.querySelector('article > h2').textContent, 'La consola y console.log()');
+  change(root.querySelector('#topic-search'), 'ternario');
+  root.querySelector('a[data-topic="consulta-ternario"]').click();
   await until(() => release);
   dispose();
-  release(read('content/lessons/fundamentos/js-tu-primer-programa.json'));
+  release(catalog);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(root.querySelector('article > h2'), null);
 });
@@ -651,5 +659,19 @@ test('a standalone exercise uses its fallback hint and restores its source', (t)
   change(root.querySelector('.code-editor'), 'otro borrador');
   root.querySelector('[data-reset]').click();
   assert.equal(root.querySelector('.code-editor').value, exercise.starter);
+  dispose();
+});
+
+test('an index response arriving after leaving the tab keeps the current view and URL', async (t) => {
+  installDOM(t);
+  const root = document.querySelector('#root');
+  root.textContent = 'Prácticas';
+  const hash = location.hash;
+  const dispose = await mountTopicLearning(root, context('let'), {
+    ...dependencies,
+    isActive: () => false,
+  });
+  assert.equal(root.textContent, 'Prácticas');
+  assert.equal(location.hash, hash);
   dispose();
 });

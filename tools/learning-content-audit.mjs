@@ -1,4 +1,66 @@
 import { parse } from 'acorn';
+import { topicIndex } from '../js/domain/topics.js';
+import { isPublished } from '../js/domain/curriculum.js';
+
+export function conceptCatalogErrors(catalog, route, guides) {
+  const errors = [];
+  const published = new Map(route.lessons.filter(isPublished).map((lesson) => [lesson.id, lesson]));
+  const topics = topicIndex(catalog);
+  const visited = new Set();
+  const byId = new Map(topics.map((topic) => [topic.id, topic]));
+  const guideIds = new Set(guides.map((guide) => guide.id));
+  const groups = new Set();
+  const text = (value) => typeof value === 'string' && value.trim().length > 0;
+  const slug = (value) => typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value);
+  for (const group of catalog.groups) {
+    if (!slug(group.id) || groups.has(group.id) || !text(group.title) || !group.topics.length)
+      errors.push('Grupo inválido: ' + group.id);
+    groups.add(group.id);
+  }
+  for (const topic of topics) {
+    const { id, reference, terms, requires, body } = topic;
+    const related = published.get(reference);
+    if (
+      !related ||
+      !slug(id) ||
+      visited.has(id) ||
+      !text(topic.title) ||
+      topic.title === related.title
+    )
+      errors.push('Tema, título o lección de referencia inválidos: ' + id);
+    if (!Array.isArray(terms) || !terms.length || terms.some((term) => !text(term)))
+      errors.push('Términos de búsqueda inválidos: ' + id);
+    if (!Array.isArray(requires) || requires.some((base) => !visited.has(base)))
+      errors.push('Bases fuera de secuencia: ' + id);
+    visited.add(id);
+    if (topic.guide) {
+      if (!guideIds.delete(id) || body) errors.push('Ficha de consulta inválida: ' + id);
+      continue;
+    }
+    if (
+      !text(body?.outcome) ||
+      !text(body?.experiment) ||
+      body?.sections?.length < 3 ||
+      !body?.sections?.every((section) => text(section.title) && text(section.text)) ||
+      !text(body.example?.code) ||
+      !text(body.example?.explanation) ||
+      (!text(body.example?.stdout) && !body.example?.sample) ||
+      (body.example?.environment === 'local' && !text(body.example?.environmentNote)) ||
+      !body.sources?.length ||
+      !body.sources.every((item) => item.url?.startsWith('https://') && text(item.title))
+    )
+      errors.push('Ficha sin teoría, práctica, ejemplo completo o fuente: ' + id);
+  }
+  if (guideIds.size)
+    errors.push('Fichas de consulta anteriores ausentes: ' + [...guideIds].join(', '));
+  for (const [alias, target] of Object.entries(catalog.aliases))
+    if (!published.has(alias) || byId.get(target)?.reference !== alias)
+      errors.push('Redirección inválida: ' + alias);
+  for (const reference of published.keys())
+    if (!Object.hasOwn(catalog.aliases, reference))
+      errors.push('Lección sin concepto de referencia: ' + reference);
+  return errors;
+}
 
 // Reviewed Math reference: method inventory is independent of the lesson data.
 export const MATH_METHODS = [

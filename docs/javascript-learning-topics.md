@@ -1,8 +1,26 @@
-# Aprender JavaScript por temas
+# JavaScript por conceptos en el Laboratorio
 
-La consulta del Laboratorio reúne las 78 lecciones publicadas de Fundamentos y 33 fichas complementarias. El índice distingue Recorrido desde cero (78 lecciones), Consulta y usos prácticos (27 fichas) y Matemáticas especializadas (6 fichas opcionales). Dentro del recorrido conserva el orden original; cada ficha enlaza sus bases. Las explicaciones originales se cargan al seleccionar su tema; las instrucciones del proyecto se conservan en un apartado desplegable. No se publica una segunda versión del currículo.
+**Laboratorio → Aprender por temas** ofrece 144 fichas en 18 bloques. El índice pertenece a la consulta. Cada una de las 78 lecciones publicadas de Fundamentos tiene una ficha de referencia y puede relacionarse con varias. Por ejemplo, «Filtrar, encontrar y comprobar coincidencias» enlaza con entradas propias de `filter()`, `find()`, `some()` y `every()`. El contenido de la consulta se redactó para explicar las operaciones de forma aislada y practicar antes de aplicarlas en el proyecto.
 
-La consulta es libre. Ejecutar, pedir pistas o comprobar un ejercicio no modifica completados, XP, favoritos, entregas ni bitácoras de la ruta. Los borradores usan el contexto separado topics/; las predicciones tienen su propia clave local. Entrar en la lección de referencia sigue pasando por el control de prerrequisitos.
+El orden presenta las bases antes de las fichas que las enlazan. La persona puede avanzar con **Anterior** y **Siguiente**, repasar una base o buscar directamente por título, término técnico u operador. SOLID y Math cuentan con bloques opcionales. SOLID aplica los conceptos de objetos y funciones de la ruta a casos de diseño JavaScript.
+
+## Secuencia y correspondencia
+
+| Tramo                              | Conceptos y habilidades localizables                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Primer programa                    | Consola, literales, comentarios y lectura de errores                                                                                             |
+| Variables, operadores y decisiones | `const`, `let`, tipos, coerción, comparaciones, condiciones y validación                                                                         |
+| Ciclos y funciones                 | `while`, `for`, acumuladores, `break`, `continue`, declaraciones, parámetros, retornos, expresiones, flechas y callbacks                         |
+| Variantes y colecciones            | Ternario, `switch`, `do…while`, alcance, `var`, arreglos y `for…of`                                                                              |
+| Métodos y modelos de datos         | `forEach`, `map`, `filter`, `find`, `some`, `every`, `reduce`, métodos de texto, objetos, `for…in`, JSON, `Map`, `Set`, iteradores y generadores |
+| Estrategias de lógica              | Contratos, coste, búsqueda binaria, ordenamiento, ventanas, recursión, árboles, pilas, colas y grafos                                            |
+| Objetos y diseño                   | Cierres, clases, `this`, campos privados, prototipos, herencia, polimorfismo, composición y una ficha por cada principio de SOLID                |
+| Lenguaje en aplicaciones           | Fechas, BigInt, Symbol, terminal, Node.js, Git, módulos, DOM, estado, persistencia, promesas y HTTP                                              |
+| Calidad y profundización           | Pruebas, foco, renderizado, publicación, transferencia y fichas Math                                                                             |
+
+El catálogo [javascript-concepts.json](../content/learning/javascript-concepts.json) contiene los bloques en orden, los enlaces entre conceptos y el identificador de la lección de referencia de cada ficha. `aliases` conserva las direcciones antiguas de consulta. El validador comprueba los enlaces de las 78 lecciones, el orden de las bases, los identificadores, los términos y las piezas didácticas obligatorias.
+
+Las 111 fichas nuevas incluyen una definición con uso práctico, lectura del código, error frecuente, resultado razonado y una consigna para experimentar. Las fichas de prácticas comprobables indican los casos que ejecuta la consola. Los ejemplos que necesitan HTML, un servidor o una herramienta local indican su entorno de ejecución. Las 33 fichas existentes siguen ofreciendo sus prácticas, incidencias y retos independientes.
 
 ## Correspondencia complementaria
 
@@ -44,42 +62,14 @@ La [revisión editorial de las 33 fichas](javascript-guide-editorial-review.md) 
 | Math.fround y f16round: precisión de 32 y 16 bits — `consulta-math-flotantes`          | `consulta-math-enteros32`, `consulta-numeros-precision`, `js-funciones-y-retorno`                                                                                                                              | Math.fround; Math.f16round                                                                                                           | `float-tolerancia`           |
 | Math.sumPrecise: sumar con atención a la cancelación — `consulta-math-suma-precisa`    | `consulta-math-flotantes`, `js-reducir-acumulador`, `consulta-try-catch`, `js-funciones-y-retorno`                                                                                                             | Math.sumPrecise                                                                                                                      | `suma-aportes`               |
 
-## Talleres sobre contenido existente
+## Búsqueda, borradores y progreso
 
-Primer programa, let y for añaden una práctica corta y una incidencia antes de su aplicación independiente existente. let y for incluyen una traza preparada de su primer ejemplo. La traza señala que describe el código original: no pretende depurar automáticamente cualquier edición del estudiante. Los datos están en workshops y walkthroughs del mismo archivo. El resto de las lecciones conserva su ejemplo razonado y sus aplicaciones.
+Cada ficha tiene una dirección `#/practica/javascript/temas/ID`. La búsqueda admite términos con o sin tildes y firmas como `Array.prototype.map()`. Las consultas de operador conservan sus símbolos, incluidos `??`, `?.`, `===` y `=>`. Si un método tiene usos diferentes, se muestran las fichas correspondientes, como las de `Object.entries()` y los iteradores de `Array` y `Map`. Enter abre el primer resultado. En móvil el índice es desplegable.
 
-## Búsqueda por método y estructura
+Los borradores y predicciones se guardan por ID de ficha. Los enlaces antiguos a una lección llevan al concepto asociado. Si había código guardado en esa consulta, aparece en **Borradores de la consulta anterior** para que se pueda copiar. Las fichas anteriores mantienen sus identificadores de borrador, predicción y razonamiento. Comprobar una práctica de consulta actualiza su propia retroalimentación. Acceder a la lección desde su enlace sigue pasando por los requisitos de progreso.
 
-searchTerms, en el mismo catálogo JSON, relaciona nombres técnicos y sinónimos con contenido que los explica. El índice muestra referencias como .map() y Array.prototype.map(). Se normalizan puntos, paréntesis, mayúsculas y tildes; las búsquedas de método priorizan referencias exactas para distinguir .map() de la colección Map. Una búsqueda vacía conserva el orden del recorrido.
+## Math y verificación
 
-La consulta .entries devuelve tanto Object.entries (arreglo de propiedades propias) como las entradas de arreglos y Map (iteradores). La ficha includes cubre arreglos y texto, tipos diferentes, ausencia, posición inicial, mayúsculas y límites. Las palabras pilas/stack y colas/queue enlazan las estructuras ya enseñadas. No se añaden coincidencias para APIs sin explicación solo para llenar el índice.
+La [matriz de Math y revisión de métodos](math-editorial-review.md) localiza 37 funciones y ocho constantes revisadas. La consulta distingue las instrucciones que el usuario puede ejecutar en su navegador de las operaciones que requieren una implementación compatible. Si falta `Math.sumPrecise()` o `Math.f16round()`, la explicación y el audio siguen disponibles.
 
-## Math y precisión numérica
-
-Las doce fichas de este tramo incluyen la introducción conservada, cuatro reglas de redondeo, extremos y distancias, potencias y raíces, azar e intervalos, validación y precisión, exponenciales y logaritmos, trigonometría, hiperbólicas, enteros de 32 bits, flotantes de 32/16 bits y suma precisa. Se parte de llamadas, argumentos y valores devueltos; los temas avanzados enlazan sus bases. La [matriz de Math y revisión de los métodos solicitados](math-editorial-review.md) localiza las 37 funciones y ocho constantes de la referencia revisada, sin presentar ese inventario como todo JavaScript.
-
-Math.random se observa de verdad; los ejercicios de transformación reciben muestras preparadas para poder repetir cero, puntos intermedios y el extremo cercano a uno. Se diferencia presentación con toFixed de cálculo, tolerancia de igualdad y formato de coma flotante de redondeo entero. Las fichas recientes detectan f16round y sumPrecise: si faltan, mantienen teoría y audio con aviso, sin fingir una implementación equivalente.
-
-## Math y precisión numérica
-
-Las doce fichas de este tramo incluyen la introducción conservada, cuatro reglas de redondeo, extremos y distancias, potencias y raíces, azar e intervalos, validación y precisión, exponenciales y logaritmos, trigonometría, hiperbólicas, enteros de 32 bits, flotantes de 32/16 bits y suma precisa. Se parte de llamadas, argumentos y valores devueltos; los temas avanzados enlazan sus bases. La [matriz de Math y revisión de los métodos solicitados](math-editorial-review.md) localiza las 37 funciones y ocho constantes de la referencia revisada, sin presentar ese inventario como todo JavaScript.
-
-Math.random se observa de verdad; los ejercicios de transformación reciben muestras preparadas para poder repetir cero, puntos intermedios y el extremo cercano a uno. Se diferencia presentación con toFixed de cálculo, tolerancia de igualdad y formato de coma flotante de redondeo entero. Las fichas recientes detectan f16round y sumPrecise: si faltan, mantienen teoría y audio con aviso, sin fingir una implementación equivalente.
-
-## Elegir y explicar
-
-Cada ficha presenta el problema, las entradas, el resultado, el efecto sobre los datos, usos concretos y criterios de elección. La pregunta de razonamiento guarda una explicación local separada del progreso; no califica su significado. Las aplicaciones añadidas usan editor vacío y admiten procedimientos equivalentes. La agenda combina cambios y consultas; el catálogo distingue transformar, seleccionar, encontrar, comprobar y acumular.
-
-## Interacción y límites
-
-El índice se agrupa y se busca por título, bloque y palabras clave. Cada tema tiene una dirección #/practica/javascript/temas/ID. En móvil el índice es desplegable. El editor y la consola están juntos; las pantallas amplias pueden mostrarlos en dos columnas. La salida de referencia se despliega después de formular la predicción. La lectura en voz alta reutiliza Web Speech y depende de las voces disponibles.
-
-Las fichas distinguen for…in (claves, incluidas heredadas) de for…of (valores iterables), y forEach (método de arreglos) de ciclos interrumpibles. Explican que forEach no espera callbacks async. Las propiedades propias, fronteras inclusivas, arreglo vacío, cero y ausencia tienen casos específicos según el contrato. Los temporizadores se practican con funciones asíncronas acotadas y sin intervalos infinitos.
-
-La consola de consulta conserva sus límites y aislamiento. DOM, módulos y herramientas locales siguen usando las instrucciones y el proyecto web del recorrido, porque no se ejecutan como una página dentro de la consola JavaScript. No se añade una dependencia ni un servicio de IA.
-
-## Estado y verificación
-
-Implementados: índice y consulta, fichas y talleres descritos, ejecución, predicciones, lectura opcional, pistas, glosario, trazas preparadas y enlaces al proyecto. El contenido de las fichas enlaza documentación primaria de MDN; el código y los casos se contrastan con el ejecutor real y con V8. La ampliación no cambia la secuencia ni migra los logros de la ruta.
-
-La comprobación técnica se registra en implementation-status.md. Revisión docente independiente y piloto con principiantes siguen pendientes; deben contrastar claridad, ritmo, ayuda utilizada y transferencia tras un intervalo. No se afirma cobertura de todas las APIs de JavaScript ni ausencia absoluta de vacíos.
+La validación técnica se registra en [implementation-status.md](implementation-status.md). Quedan pendientes la revisión docente independiente y el piloto con principiantes para comprobar claridad, ritmo y transferencia.

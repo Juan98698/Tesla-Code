@@ -140,7 +140,9 @@ export async function mount(root, ctx, load = loadLaboratory) {
     try {
       const { mountTopicLearning } = await import('../features/topic-learning.js');
       if (!alive) return;
-      const dispose = await mountTopicLearning(topicsPanel, ctx);
+      const dispose = await mountTopicLearning(topicsPanel, ctx, {
+        isActive: () => alive && filters.mode === 'topics',
+      });
       if (alive && filters.mode === 'topics') topicDispose = dispose;
       else dispose();
     } catch {

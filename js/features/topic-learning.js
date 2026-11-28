@@ -1,14 +1,13 @@
 import { escapeHtml as e } from '../core/html.js';
-import { topicIndex, filterTopics, topicHref, TOPIC_COLLECTIONS } from '../domain/topics.js';
+import { topicIndex, filterTopics, topicHref } from '../domain/topics.js';
 import { isUnlocked, nextLesson } from '../domain/curriculum.js';
-import { loadLesson, getJson } from '../repositories/content-repository.js';
+import { getJson } from '../repositories/content-repository.js';
 import {
   codeActivityMarkup,
   mountCodeActivity,
   mountCodeExamples,
   arrangeCodeWorkbench,
 } from './code-activity.js';
-import { mountTraceGame } from './trace-game.js';
 import { mountLessonAudio } from './lesson-audio.js';
 
 const glossary = [
@@ -84,27 +83,26 @@ export function mountTopicReasoning(
   };
 }
 
-// Keep all the original teaching. Fold project administration rather than copying
-// a second curriculum or inviting consultation to complete a protected delivery.
-export function consultationTheory(doc, html) {
-  const source = doc.createElement('div');
-  source.innerHTML = html;
-  const project = doc.createElement('details');
-  project.className = 'topic-project-details';
-  project.innerHTML = '<summary>Conexión con el proyecto de la ruta</summary>';
-  let inProject = false;
-  for (const node of [...source.children]) {
-    if (
-      /^H[23]$/u.test(node.tagName) &&
-      /contrato acumulativo|cómo entregar evidencia|entrega y reescritura|cómo registrar|reescritura con comprobación/iu.test(
-        node.textContent,
-      )
-    )
-      inProject = true;
-    if (inProject) project.append(node);
+function earlierDrafts(topic, aliases, doc) {
+  if (aliases[topic.reference] !== topic.id) return '';
+  try {
+    const storage = doc.defaultView.localStorage;
+    const prefix = 'teslacode:draft:v1:topics/' + topic.reference + '/';
+    const drafts = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key?.startsWith(prefix)) {
+        const code = storage.getItem(key);
+        if (code)
+          drafts.push(`<h4>${e(key.slice(prefix.length))}</h4><pre tabindex="0">${e(code)}</pre>`);
+      }
+    }
+    return drafts.length
+      ? `<details class="topic-bases"><summary>Borradores de la consulta anterior</summary>${drafts.join('')}</details>`
+      : '';
+  } catch {
+    return '';
   }
-  if (inProject) source.append(project);
-  return source.innerHTML;
 }
 
 export function mountWalkthrough(root, code, steps) {
@@ -172,74 +170,78 @@ export function mountTopicExercise(root, activity, title, context, options = {})
   );
 }
 
+const topicLink = (topic, label = topic.title, className = 'text-link') =>
+  `<a class="${className}" href="${topicHref(topic.id)}" data-topic="${e(topic.id)}">${e(label)}</a>`;
+
 export async function mountTopicLearning(root, ctx, dependencies = {}) {
+  const loadConcepts =
+    dependencies.loadConcepts ?? (() => getJson('content/learning/javascript-concepts.json'));
   const loadGuides =
     dependencies.loadGuides ?? (() => getJson('content/learning/javascript-guides.json'));
-  const getLesson = dependencies.loadLesson ?? loadLesson;
   const exerciseOptions = dependencies.exerciseOptions ?? {};
+  const isActive = dependencies.isActive ?? (() => true);
   const route = ctx.routes.find((item) => item.id === 'fundamentos');
-  const { guides, workshops = {}, walkthroughs = {}, searchTerms = {} } = await loadGuides();
-  const topics = topicIndex(route, guides, searchTerms);
-  let selected = ctx.topic ?? topics[0].id;
+  const catalog = await loadConcepts();
+  if (!isActive()) return () => {};
+  const topics = topicIndex(catalog);
+  const byId = new Map(topics.map((topic) => [topic.id, topic]));
+  const view = root.ownerDocument.defaultView;
+  const requested = ctx.topic ?? topics[0].id;
+  let selected = Object.hasOwn(catalog.aliases, requested) ? catalog.aliases[requested] : requested;
   let alive = true;
   let revision = 0;
   let cleanups = [];
-  root.ownerDocument.defaultView.history.replaceState(null, '', topicHref(selected));
+  view.history.replaceState(null, '', topicHref(selected));
   const disposeContent = () => {
     cleanups.forEach((dispose) => dispose());
     cleanups = [];
   };
-  root.innerHTML = `<section class="topic-learning" aria-label="Aprender JavaScript por temas">
-    <header class="topic-intro"><p class="eyebrow">JavaScript · Desde cero hasta aplicaciones</p><h2>Aprender por temas</h2>
-    <p>Comienza por Recorrido desde cero. Consulta y usos prácticos amplía habilidades con sus bases enlazadas. Matemáticas especializadas es una referencia opcional. El proyecto y sus entregas continúan en tu ruta.</p>
-    <p class="topic-consultation-note">Consulta libre · No completa lecciones ni concede XP. Tus borradores se guardan aparte en este navegador.</p></header>
-    <div class="topic-layout"><details class="topic-index" open><summary>Índice de JavaScript <span>${topics.length} temas</span></summary>
-    <label for="topic-search">Buscar un tema de JavaScript</label><input type="search" id="topic-search" placeholder="Ej. .map(), .includes, colas…" maxlength="100">
+
+  root.innerHTML = `<section class="topic-learning" aria-label="Aprender JavaScript por conceptos">
+    <header class="topic-intro"><h2>JavaScript por conceptos</h2>
+    <p>Sigue el índice desde el primer programa o busca una palabra, un operador o un método. Cada ficha explica una idea y te permite probarla con un ejemplo propio.</p>
+    <p class="topic-consultation-note">Consulta libre · Tus borradores se guardan en este navegador. El proyecto y el progreso se trabajan en la ruta.</p></header>
+    <div class="topic-layout"><details class="topic-index" open><summary>Índice de JavaScript <span>${topics.length} conceptos</span></summary>
+    <label for="topic-search">Buscar un tema de JavaScript</label><input type="search" id="topic-search" placeholder="Ej. let, ?., .map(), SOLID" maxlength="100">
     <p data-topic-count role="status"></p><nav aria-label="Temas de JavaScript" data-topic-nav></nav></details>
-    <article class="topic-content" aria-live="off"></article></div></section>`;
+    <article class="topic-content"></article></div></section>`;
   const search = root.querySelector('input');
   const nav = root.querySelector('nav');
   const article = root.querySelector('article');
   const count = root.querySelector('[data-topic-count]');
+  const expanded = new Set();
+
   function drawIndex() {
     const shown = filterTopics(topics, search.value);
-    count.textContent = `${shown.length} de ${topics.length} temas`;
+    count.textContent = `${shown.length} de ${topics.length} conceptos`;
     nav.replaceChildren();
-    for (const collection of TOPIC_COLLECTIONS) {
-      const members = shown.filter((topic) => topic.collection === collection.id);
+    for (const group of catalog.groups) {
+      const members = shown.filter((topic) => topic.group === group.id);
       if (!members.length) continue;
-      const shelf = root.ownerDocument.createElement('details');
-      shelf.className = 'topic-collection';
-      shelf.dataset.topicCollection = collection.id;
-      shelf.open = Boolean(search.value) || members.some((entry) => entry.id === selected);
-      shelf.innerHTML = `<summary>${e(collection.title)} <span>${members.length}</span></summary><p>${e(collection.description)}</p>`;
-      const groups = new Map();
-      for (const topic of members) {
-        if (!groups.has(topic.group)) groups.set(topic.group, []);
-        groups.get(topic.group).push(topic);
-      }
-      for (const entries of groups.values()) {
-        const details = root.ownerDocument.createElement('details');
-        details.open = Boolean(search.value) || entries.some((entry) => entry.id === selected);
-        details.innerHTML = `<summary>${e(entries[0].groupName)}</summary>${entries
-          .map(
-            (entry) =>
-              `<a href="${topicHref(entry.id)}" data-topic="${e(entry.id)}" ${entry.id === selected ? 'aria-current="page"' : ''}>${e(entry.title)}${entry.searchTerms.length ? `<small class="topic-search-terms">${entry.searchTerms.slice(0, 3).map(e).join(' · ')}</small>` : ''}</a>`,
-          )
-          .join('')}`;
-        shelf.append(details);
-      }
-      nav.append(shelf);
+      const block = root.ownerDocument.createElement('details');
+      block.className = 'topic-collection';
+      block.dataset.topicGroup = group.id;
+      block.open =
+        Boolean(search.value.trim()) ||
+        expanded.has(group.id) ||
+        members.some((entry) => entry.id === selected);
+      block.innerHTML = `<summary>${e(group.title)} <span>${members.length}${group.optional ? ' · Opcional' : ''}</span></summary>
+        ${members.map((entry) => `<a href="${topicHref(entry.id)}" data-topic="${e(entry.id)}" ${entry.id === selected ? 'aria-current="page"' : ''}>${e(entry.title)}</a>`).join('')}`;
+      nav.append(block);
     }
     if (!shown.length)
       nav.innerHTML = '<p>No hay coincidencias. Prueba otro término o borra la búsqueda.</p>';
   }
-  function select(id, push = true) {
+
+  function select(id) {
+    for (const group of nav.querySelectorAll('details[open]')) {
+      if (!search.value.trim()) expanded.add(group.dataset.topicGroup);
+    }
     selected = id;
     ctx.topic = id;
-    if (push) root.ownerDocument.defaultView.history.pushState(null, '', topicHref(id));
+    view.history.pushState(null, '', topicHref(id));
     drawIndex();
-    return showTopic(push);
+    return showTopic(true);
   }
   root.onclick = (event) => {
     const link = event.target.closest('[data-topic]');
@@ -248,98 +250,116 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
     select(link.dataset.topic);
   };
   search.oninput = drawIndex;
+  search.onkeydown = (event) => {
+    if (event.key !== 'Enter') return;
+    const [first] = filterTopics(topics, search.value);
+    if (search.value.trim() && first) {
+      event.preventDefault();
+      select(first.id);
+    }
+  };
+
   async function showTopic(scroll = false) {
     const version = ++revision;
     disposeContent();
-    const topic = topics.find((entry) => entry.id === selected);
+    const topic = byId.get(selected);
     if (!topic) {
-      article.innerHTML = `<h3>Tema no encontrado</h3><p>Elige uno del índice para continuar.</p><a href="${topicHref(topics[0].id)}" data-topic="${topics[0].id}">Empezar desde cero</a>`;
+      article.innerHTML = `<h3>Tema no encontrado</h3><p>Elige uno del índice para continuar.</p>${topicLink(topics[0], 'Empezar desde cero')}`;
       return;
     }
     article.innerHTML = '<p role="status">Preparando explicación y ejemplos…</p>';
     try {
-      const data = topic.kind === 'guide' ? topic : await getLesson('fundamentos', topic.id);
+      const data = topic.guide
+        ? (await loadGuides()).guides.find((entry) => entry.id === topic.id)
+        : topic.body;
       if (!alive || version !== revision) return;
-      const next = nextLesson(route, new Set(ctx.state.completed));
-      const unlocked = isUnlocked(route, topic.reference, new Set(ctx.state.completed));
-      const prerequisites = topic.requires
-        .map((id) => topics.find((entry) => entry.id === id))
+      const completed = new Set(ctx.state.completed);
+      const next = nextLesson(route, completed);
+      const unlocked = isUnlocked(route, topic.reference, completed);
+      const prerequisites = topic.requires.map((id) => byId.get(id));
+      const reference = route.lessons[route.pos[topic.reference]];
+      const position = topics.indexOf(topic);
+      const neighbors = [topics[position - 1], topics[position + 1]]
+        .map(
+          (neighbor, i) =>
+            neighbor && topicLink(neighbor, (i ? 'Siguiente · ' : 'Anterior · ') + neighbor.title),
+        )
         .filter(Boolean);
-      article.innerHTML = `<p class="eyebrow">${e(topic.groupName)} · ${topic.kind === 'guide' ? 'Ficha complementaria' : 'Contenido de la ruta'}</p>
+      const unavailable = data.capability && typeof Math[data.capability] !== 'function';
+      const examples = [data.example, ...(data.examples ?? [])].map((example, i) => ({
+        ...example,
+        id: example.id ?? topic.id + '-example' + (i ? '-' + i : ''),
+        language: example.language ?? 'javascript',
+        ...(unavailable
+          ? {
+              environment: 'local',
+              environmentNote: `Requiere Math.${data.capability}() en un navegador compatible.`,
+            }
+          : {}),
+      }));
+      article.innerHTML = `<p class="eyebrow">${e(topic.groupName)}</p>
         <h2 tabindex="-1">${e(topic.title)}</h2><p class="outcome">${e(data.outcome)}</p>
-        ${prerequisites.length ? `<details class="topic-bases"><summary>Antes de este tema: bases que puedes repasar</summary><ul>${prerequisites.map((entry) => `<li><a class="text-link" href="${topicHref(entry.id)}" data-topic="${entry.id}">${e(entry.title)}</a></li>`).join('')}</ul></details>` : '<p>Puedes comenzar aquí: no necesitas experiencia previa.</p>'}
+        ${prerequisites.length ? `<details class="topic-bases"><summary>Bases que puedes repasar</summary><ul>${prerequisites.map((entry) => `<li>${topicLink(entry)}</li>`).join('')}</ul></details>` : ''}
         <div id="lesson-audio" class="lesson-audio" aria-label="Lectura del tema"></div>
-        <section id="lesson" class="lesson-content topic-theory" aria-label="Explicación del tema">${topic.kind === 'guide' ? teachingMarkup(data.teaching) + data.sections.map((section) => `<h3>${e(section.title)}</h3><p>${e(section.text)}</p>`).join('') + `<h3>Predice y experimenta</h3><pre data-language="javascript">${e(data.example.code)}</pre>` : consultationTheory(root.ownerDocument, data.html)}</section>
+        ${unavailable ? `<p class="callout">Este navegador no ofrece Math.${e(data.capability)}(). Puedes leer la ficha y consultar el resultado de referencia.</p>` : ''}
+        <section id="lesson" class="lesson-content topic-theory" aria-label="Explicación del tema">
+          ${teachingMarkup(data.teaching)}
+          ${data.sections.map((section) => `<h3>${e(section.title)}</h3><p>${e(section.text)}</p>`).join('')}
+          ${examples
+            .map(
+              (example, i) => `<section><h3>${e(example.title ?? 'Predice y experimenta')}</h3>
+            ${i && example.explanation ? `<p>${e(example.explanation)}</p>` : ''}
+            <pre data-language="${e(example.language)}">${e(example.code)}</pre>
+            <details class="example-expected"><summary>Comparar ${i ? 'con el resultado' : 'y entender el resultado'} de referencia</summary>
+            ${!i && example.explanation ? `<p>${e(example.explanation)}</p>` : ''}
+            <pre tabindex="0">${e(example.observation ?? (example.sample ? JSON.stringify(example.sample.expected) : example.stdout))}</pre></details></section>`,
+            )
+            .join('')}
+          ${data.experiment ? `<h3>Tu turno</h3><p>${e(data.experiment)}</p>` : ''}
+        </section>
         <div data-topic-trace></div><details class="topic-glossary"><summary>Consultar términos de programación</summary><dl>${glossary.map(([term, definition]) => `<dt>${e(term)}</dt><dd>${e(definition)}</dd>`).join('')}</dl></details>
         <section data-topic-practice aria-label="Práctica del tema"></section>
-        <footer class="topic-footer"><h3>Continúa con tu proyecto</h3><p>${unlocked ? 'La lección de referencia está disponible en tu recorrido.' : 'Puedes consultar este tema. Para entregar el proyecto, completa primero los pasos previos de la ruta.'}</p>
-        <a class="btn small" href="#/leccion/fundamentos/${topic.reference}/aprender">Ver lección de referencia →</a>
+        ${earlierDrafts(topic, catalog.aliases, root.ownerDocument)}
+        <nav class="topic-neighbors" aria-label="Secuencia de conceptos">${neighbors.join('')}</nav>
+        <footer class="topic-footer"><h3>Aplica el concepto en Fundamentos</h3><p>${unlocked ? 'La lección de referencia está disponible en tu recorrido.' : 'Para entregar el proyecto, completa primero los pasos previos de la ruta.'}</p>
+        <a class="btn small" href="#/leccion/fundamentos/${topic.reference}/aprender">Ver lección de referencia →</a><p>${e(reference.title)}</p>
         ${next ? `<a class="text-link" href="#/leccion/fundamentos/${next.id}/aprender">Mi siguiente paso en la ruta →</a>` : ''}</footer>
-        ${data.sources?.length ? `<details class="topic-sources"><summary>Fuentes y documentación</summary>${data.sources.map((source) => `<p><a class="text-link" href="${e(source.url)}" target="_blank" rel="noopener noreferrer">${e(source.title)}</a></p>`).join('')}</details>` : ''}`;
-      const unavailable =
-        topic.kind === 'guide' && data.capability && typeof Math[data.capability] !== 'function';
-      if (unavailable) {
-        const notice = root.ownerDocument.createElement('p');
-        notice.className = 'callout';
-        notice.textContent = `Este navegador no ofrece Math.${data.capability}(). Puedes leer la explicación; los ejemplos y retos requieren un navegador que implemente esta operación.`;
-        article.querySelector('#lesson').before(notice);
-      }
-      const examples =
-        topic.kind === 'guide'
-          ? [data.example, ...(data.examples ?? [])].map((example, index) => ({
-              ...example,
-              id: example.id ?? topic.id + '-example' + (index ? '-' + index : ''),
-              language: 'javascript',
-              ...(unavailable
-                ? {
-                    environment: 'local',
-                    environmentNote: `Requiere Math.${data.capability}() en un navegador compatible. Consulta las fuentes de esta ficha.`,
-                  }
-                : {}),
-            }))
-          : data.examples;
-      if (topic.kind === 'guide') {
-        for (const example of examples.slice(1)) {
-          const section = root.ownerDocument.createElement('section');
-          section.innerHTML = `<h3>${e(example.title)}</h3><p>${e(example.explanation)}</p><pre data-language="javascript">${e(example.code)}</pre><details class="example-expected"><summary>Comparar con el resultado de referencia</summary><pre tabindex="0">${e(example.observation ?? (example.sample ? JSON.stringify(example.sample.expected) : example.stdout))}</pre></details>`;
-          article.querySelector('#lesson').append(section);
-        }
-      }
+        <details class="topic-sources"><summary>Fuentes y documentación</summary>${data.sources.map((source) => `<p><a class="text-link" href="${e(source.url)}" target="_blank" rel="noopener noreferrer">${e(source.title)}</a></p>`).join('')}</details>`;
       cleanups.push(
         mountCodeExamples(
           article.querySelector('#lesson'),
           { examples },
-          { context: 'topics/' + topic.id, ...exerciseOptions },
+          {
+            context: 'topics/' + topic.id,
+            ...exerciseOptions,
+          },
         ),
+        mountLessonAudio(article),
       );
-      if (topic.kind === 'guide') {
-        const reference = root.ownerDocument.createElement('details');
-        reference.className = 'example-expected';
-        reference.innerHTML = `<summary>Comparar y entender el resultado de referencia</summary>${data.example.explanation ? `<p>${e(data.example.explanation)}</p>` : ''}<pre tabindex="0">${e(data.example.observation ?? (data.example.sample ? JSON.stringify(data.example.sample.expected) : data.example.stdout))}</pre>`;
-        article.querySelector('#lesson .code-example').after(reference);
-      }
-      cleanups.push(mountLessonAudio(article));
-      const steps = data.walkthrough ?? walkthroughs[topic.id];
-      if (steps)
+      if (data.walkthrough)
         mountWalkthrough(
           article.querySelector('[data-topic-trace]'),
-          topic.kind === 'guide' ? data.example.code : data.examples[0].code,
-          steps,
+          data.example.code,
+          data.walkthrough,
         );
-      else if (data.traceGame)
-        mountTraceGame(article.querySelector('[data-topic-trace]'), data.traceGame);
       const practice = article.querySelector('[data-topic-practice]');
-      if (topic.kind === 'guide' && data.teaching) {
+      if (data.teaching) {
         const reasoning = root.ownerDocument.createElement('div');
         practice.append(reasoning);
-        cleanups.push(mountTopicReasoning(reasoning, topic));
+        cleanups.push(mountTopicReasoning(reasoning, { ...topic, teaching: data.teaching }));
       }
-      if (topic.kind === 'guide' && !unavailable) {
+      if (!unavailable) {
         const activities = [
           ['guided', 'Implementa con apoyo'],
           ['bug', 'Reescribe, comprueba y corrige'],
           ['challenge', 'Integra en una situación nueva'],
-        ].map(([key, title]) => ({ ...data[key], id: topic.id + '-' + key, title }));
+        ]
+          .filter(([key]) => data[key])
+          .map(([key, title]) => ({
+            ...data[key],
+            id: topic.id + '-' + key,
+            title,
+          }));
         activities.push(...(data.practices ?? []));
         for (const activity of activities) {
           const body = root.ownerDocument.createElement('div');
@@ -354,48 +374,6 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
             ),
           );
         }
-      } else if (topic.kind === 'lesson') {
-        for (const [key, title] of [
-          ['guided', 'Implementa con apoyo'],
-          ['bug', 'Reescribe, comprueba y corrige'],
-        ]) {
-          const activity = workshops[topic.id]?.[key];
-          if (!activity) continue;
-          const body = root.ownerDocument.createElement('div');
-          practice.append(body);
-          cleanups.push(
-            mountTopicExercise(
-              body,
-              { ...activity, id: topic.id + '-topic-' + key, type: 'javascript' },
-              title,
-              'topics/' + topic.id,
-              exerciseOptions,
-            ),
-          );
-        }
-        const transfers = data.activities.filter(
-          (activity) => activity.type === 'javascript' && !activity.learningStep,
-        );
-        for (const activity of transfers) {
-          const body = root.ownerDocument.createElement('div');
-          practice.append(body);
-          cleanups.push(
-            mountTopicExercise(
-              body,
-              activity,
-              'Aplica el concepto en otra situación',
-              'topics/' + topic.id,
-              exerciseOptions,
-            ),
-          );
-        }
-        const design = data.learningDesign?.workedExample;
-        if (design) {
-          const guide = root.ownerDocument.createElement('section');
-          guide.className = 'callout topic-guided';
-          guide.innerHTML = `<h3>Practica con apoyo</h3><p>${e(design.problem)}</p><ol><li>${e(design.reasoning)}</li><li>Predice, ejecuta el ejemplo y compara el resultado. Cambia una entrada; vuelve a predecir antes de ejecutar.</li><li>${e(design.result)}</li></ol><p>La implementación, reescritura e incidencia del proyecto se realizan sobre tu entrega anterior en la ruta.</p>`;
-          practice.prepend(guide);
-        }
       }
       article.querySelector('h2').focus({ preventScroll: true });
       if (scroll) article.querySelector('h2').scrollIntoView?.({ block: 'start' });
@@ -408,11 +386,12 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
     }
   }
   drawIndex();
-  // Return cleanup immediately: a slow lesson response must not resurrect an abandoned view.
   void showTopic();
   return () => {
     alive = false;
     revision++;
     disposeContent();
+    root.onclick = null;
+    search.oninput = search.onkeydown = null;
   };
 }

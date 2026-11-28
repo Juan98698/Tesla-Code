@@ -18,6 +18,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}`;
 const catalog = JSON.parse(readFileSync('content/learning/javascript-guides.json', 'utf8'));
+const concepts = JSON.parse(readFileSync('content/learning/javascript-concepts.json', 'utf8'));
 let browser;
 const stored = (page) => page.evaluate(() => localStorage.getItem('teslacode:progress:v2'));
 try {
@@ -32,36 +33,62 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    const lessonRequests = [];
+    const guideRequests = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/content/lessons/fundamentos/'))
+        lessonRequests.push(request.url());
+      if (request.url().includes('/content/learning/javascript-guides.json'))
+        guideRequests.push(request.url());
+    });
     await page.goto(origin + '/#/practica');
     await page.getByRole('button', { name: 'Aprender por temas', exact: true }).waitFor();
     const before = await stored(page);
     if (width === 1440)
-      await page.route('**/content/learning/javascript-guides.json?*', (route) => route.abort(), {
+      await page.route('**/content/learning/javascript-concepts.json?*', (route) => route.abort(), {
         times: 1,
       });
     await page.getByRole('button', { name: 'Aprender por temas', exact: true }).press('Enter');
     if (width === 1440) {
       await page.getByRole('button', { name: 'Reintentar índice' }).click();
     }
-    await page
-      .getByRole('heading', { name: 'Tu primera línea: escribe, ejecuta y observa', exact: true })
-      .waitFor();
+    await page.getByRole('heading', { name: 'La consola y console.log()', exact: true }).waitFor();
     const play = page.locator('#lesson-audio [data-audio-play]');
     assert.equal(await play.isEnabled(), true);
     await play.press('Enter');
     assert.ok(await page.evaluate(() => __speech.current.text.length > 0));
     await page.locator('#lesson-audio [data-audio-stop]').click();
     const search = page.getByLabel('Buscar un tema de JavaScript');
-    assert.equal(await page.locator('[data-topic-collection="route"] a').count(), 78);
-    assert.equal(await page.locator('[data-topic-collection="companion"] a').count(), 27);
-    assert.equal(await page.locator('[data-topic-collection="mathematics"] a').count(), 6);
+    assert.deepEqual(
+      await page
+        .locator('[data-topic-group]')
+        .evaluateAll((groups) => groups.map((group) => group.dataset.topicGroup)),
+      concepts.groups.map((group) => group.id),
+    );
+    assert.deepEqual(
+      await page
+        .locator('[data-topic-nav] a')
+        .evaluateAll((links) => links.map((link) => link.dataset.topic)),
+      concepts.groups.flatMap((group) => group.topics.map((topic) => topic.id)),
+    );
+    assert.equal(
+      await page
+        .locator('[data-topic-group="matematicas"] > summary')
+        .innerText()
+        .then((s) => s.includes('Opcional')),
+      true,
+    );
     for (const [query, id] of [
-      ['.reduce', 'js-reducir-acumulador'],
-      ['.map()', 'js-transformar-map'],
-      ['.filter', 'js-filtrar-encontrar'],
-      ['colas', 'js-pila-y-cola'],
-      ['pilas', 'js-pila-de-cambios'],
+      ['.reduce', 'reduce'],
+      ['.map()', 'map'],
+      ['.filter', 'filter'],
+      ['colas', 'colas'],
+      ['pilas', 'pilas'],
       ['Object.entries()', 'consulta-claves-valores'],
+      ['let', 'let'],
+      ['?.', 'consulta-opcional-nullish'],
+      ['encapsulacion', 'encapsulacion'],
+      ['SOLID', 'solid-dip'],
       ['.includes', 'consulta-includes'],
       ['Map.prototype.entries()', 'consulta-entries-iteradores'],
       ['math. random', 'consulta-math-random'],
@@ -74,6 +101,41 @@ try {
       await search.fill(query);
       await page.locator(`nav[data-topic-nav] a[data-topic="${id}"]`).waitFor();
     }
+    await search.fill('.map()');
+    await search.press('Enter');
+    await page.getByRole('heading', { name: 'map() · transformar cada elemento' }).waitFor();
+    const demo = page.locator('article .code-example').first();
+    await demo.locator(':scope > summary').click();
+    await demo.getByRole('button', { name: 'Ejecutar código' }).click();
+    await demo.locator('.console-output').getByText('8,14 4,7', { exact: true }).waitFor();
+    const repair = page.locator('[data-topic-exercise="map-guided"]');
+    await repair.getByRole('button', { name: 'Comprobar ejercicio' }).click();
+    await repair.locator('.practice-feedback.bad').waitFor();
+    const map = concepts.groups
+      .flatMap((group) => group.topics)
+      .find((topic) => topic.id === 'map');
+    await repair.locator('.code-editor').fill(map.body.guided.solution);
+    await repair.getByRole('button', { name: 'Comprobar ejercicio' }).click();
+    await repair.locator('.practice-feedback.ok').waitFor();
+    if (width === 1440) {
+      for (const [query, id, output] of [
+        ['encapsulacion', 'encapsulacion', 'true true false\n0\n'],
+        ['SOLID', 'solid-dip', 'Ciclos\n'],
+      ]) {
+        await search.fill(query);
+        await page.locator('nav[data-topic-nav] a[data-topic="' + id + '"]').click();
+        await demo.locator(':scope > summary').click();
+        await demo.getByRole('button', { name: 'Ejecutar código' }).click();
+        await page.waitForFunction(
+          (text) =>
+            document.querySelector('article .code-example .console-output')?.textContent === text,
+          output,
+        );
+      }
+    }
+    assert.equal(await stored(page), before);
+    assert.deepEqual(lessonRequests, []);
+    assert.deepEqual(guideRequests, []);
     for (const [query, id, step] of [
       ['.includes()', 'consulta-includes', 'guided'],
       ['Array.prototype.entries()', 'consulta-entries-iteradores', 'challenge'],
@@ -191,7 +253,7 @@ try {
     }
     await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
     await search.fill('ternario');
-    await page.locator('nav[data-topic-nav] a').press('Enter');
+    await page.locator('nav[data-topic-nav] a[data-topic="consulta-ternario"]').press('Enter');
     await page
       .getByRole('heading', { name: 'Operador ternario: elegir un valor con ? :', exact: true })
       .waitFor();
@@ -221,7 +283,7 @@ try {
       .getByRole('heading', { name: 'forEach: una acción por cada elemento', exact: true })
       .waitFor();
     await search.fill('ternario');
-    await page.locator('nav[data-topic-nav] a').click();
+    await page.locator('nav[data-topic-nav] a[data-topic="consulta-ternario"]').click();
     await exercise.waitFor();
     assert.match(await exercise.locator('.code-editor').inputValue(), /mi borrador/);
     await exercise.locator('.code-editor').fill(catalog.guides[0].guided.solution);
@@ -255,19 +317,16 @@ try {
       .waitFor();
     assert.equal(await stored(page), before);
     await page.goto(origin + '/#/practica/javascript/temas/js-cambios-con-let');
-    await page
-      .getByRole('heading', { name: 'Seguir un dato que cambia con let', exact: true })
-      .waitFor();
+    await page.getByRole('heading', { name: 'let y reasignación', exact: true }).waitFor();
+    assert.match(page.url(), /\/temas\/let$/);
     await page.getByRole('button', { name: 'Siguiente momento' }).click();
-    await page.getByText('2 de 4 · salida: pendiente', { exact: true }).waitFor();
+    await page.getByText('2 de 4 · Salida: 2', { exact: true }).waitFor();
     const example = page.locator('.code-example').first();
     await example.locator(':scope > summary').click();
-    await example.locator('.example-prediction textarea').fill('pendiente y confirmada');
+    await example.locator('.example-prediction textarea').fill('visitas cambia de 2 a 3');
     await example.getByRole('button', { name: 'Ejecutar código' }).click();
     await page.waitForFunction(
-      () =>
-        document.querySelector('.code-example .console-output')?.textContent ===
-        'pendiente\nconfirmada\n',
+      () => document.querySelector('.code-example .console-output')?.textContent === '2\n3\n',
     );
     await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
     for (const theme of ['dark', 'light']) {
@@ -297,13 +356,13 @@ try {
     await example.locator(':scope > summary').click();
     assert.equal(
       await example.locator('.example-prediction textarea').inputValue(),
-      'pendiente y confirmada',
+      'visitas cambia de 2 a 3',
     );
     assert.equal(await stored(page), before);
     await page.goto(origin + '/#/practica/javascript/temas/js-recursion-y-arbol');
     await page
       .getByRole('heading', {
-        name: 'Recorrer dependencias jerárquicas con recursión',
+        name: 'Recursión y caso base',
         exact: true,
       })
       .waitFor();
@@ -312,10 +371,8 @@ try {
     assert.ok(await page.evaluate(() => __speech.current.text.length > 0));
     const cancels = await page.evaluate(() => __speech.cancels);
     await page.getByLabel('Buscar un tema de JavaScript').fill('let');
-    await page.locator('nav[data-topic-nav] a[data-topic="js-cambios-con-let"]').click();
-    await page
-      .getByRole('heading', { name: 'Seguir un dato que cambia con let', exact: true })
-      .waitFor();
+    await page.locator('nav[data-topic-nav] a[data-topic="let"]').click();
+    await page.getByRole('heading', { name: 'let y reasignación', exact: true }).waitFor();
     assert.equal(await page.evaluate(() => __speech.current), undefined);
     assert.ok(await page.evaluate((before) => __speech.cancels > before, cancels));
     assert.deepEqual(errors, []);
