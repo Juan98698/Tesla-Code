@@ -10,6 +10,40 @@ La edición JavaScript publica las primeras 67 lecciones de un mapa de 87. Talle
 - **Proyecto acumulativo:** Tesla Metro, el motor de rutas de una ciudad que crece lección a lección.
 - **Interacción.** Las cinco últimas lecciones de Análisis y los bloques de Estructuras lineales y hash, Buscar y ordenar, Árboles y estructuras jerárquicas, Grafos y Programación dinámica incluyen trazas interactivas con decisiones y código ejecutable. Los visualizadores y duelos del temario describen formatos previstos para el desarrollo posterior.
 
+### Consulta de conceptos en el Laboratorio
+
+En **Laboratorio → Aprender por temas → Algoritmia con JavaScript** hay 79 fichas para consultar técnicas antes de aplicarlas en Tesla Metro. Cada una tiene una explicación, un ejemplo editable, una consigna de predicción y un reto con datos variables. Seis fichas incluyen un programa defectuoso para reparar. Los enlaces **Bases que puedes repasar** y **Cuándo elegir otra opción** ayudan a preparar la lectura y comparar estrategias.
+
+| Bloque                                    | Fichas | Ejemplos de decisiones que se pueden probar                                                                                                                |
+| ----------------------------------------- | -----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Problemas, datos y pruebas                |      5 | Tratar el cero como dato válido, distinguir una conexión de ida y reconocer un contraejemplo.                                                              |
+| Coste, escala y corrección                |     10 | Distinguir cotas, contar ciclos, hallar casos frontera y decidir si conviene preparar un índice.                                                           |
+| Estructuras lineales, hash y cadenas      |     16 | Elegir LIFO o FIFO, medir un crecimiento, detectar colisiones y distinguir Rabin–Karp de KMP.                                                              |
+| Búsqueda, orden y prioridades             |     15 | Contrastar búsqueda directa y descarte de mitades. Comparar inserción, selección, burbuja, mezcla, partición y ordenamientos por conteo, dígitos y rangos. |
+| Árboles e índices por tramo               |      9 | Elegir un recorrido, reparar el equilibrio de un AVL y comparar prefijos, Fenwick y segmentos.                                                             |
+| Grafos, caminos y redes                   |     15 | Contar paradas, reconstruir el camino, elegir un algoritmo según los pesos y reasignar flujo o emparejamientos.                                            |
+| Divide y vencerás y programación dinámica |      9 | Reutilizar estados, distinguir mochila de cambio exacto y calcular resultados en secuencias, rejillas e intervalos.                                        |
+
+Las 67 lecciones publicadas tienen enlaces de ida y vuelta con sus fichas de referencia. Las consultas guardan sus borradores por tema en el navegador. La práctica y el progreso de Tesla Metro se registran en las lecciones de la ruta secuencial. Los 20 temas en preparación figuran en su mapa curricular.
+
+#### Práctica guiada y evidencia de la técnica
+
+Se profundizaron 14 fichas. En cada una se puede avanzar y retroceder por el ejemplo original, cambiar los datos del ejemplo comparativo, reparar una operación pequeña y aplicar el algoritmo en un reto con entradas distintas. El total del catálogo es de 93 ejemplos, 71 momentos de traza y 385 casos entre retos, prácticas guiadas e incidencias.
+
+| Ficha                              | Qué se compara y se practica con apoyo                                                                                                   | Qué comprueba el reto                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| AVL                                | Altura del BST y del AVL con las mismas claves. La práctica gira un nodo y conserva la rama interior.                                    | Forma del árbol, alturas de todos los nodos y rotaciones según el orden de inserción.                         |
+| KMP                                | Recorrer ventanas frente a conservar un borde. La práctica construye la tabla de longitudes.                                             | Tabla, retrocesos por desacuerdo, solapamientos y lectura del texto una vez por posición en la entrada larga. |
+| Fenwick                            | Prefijos materializados frente a bloques que cambian en Fenwick. La práctica consulta un árbol ya construido.                            | Bloques visitados, bloques modificados y presupuesto de accesos al arreglo interno.                           |
+| Flujo máximo                       | Misma red con y sin capacidad de regreso. La práctica aplica un solo aumento.                                                            | Caminos sucesivos, cantidades enviadas y vértices alcanzables desde el origen al terminar.                    |
+| Dijkstra                           | Barrido y montículo en el mismo grafo. La práctica calcula el coste acumulado de una relajación.                                         | Orden de cierre, mejoras de distancia y candidatos inspeccionados en el barrido.                              |
+| División, memoización y tabulación | Árbol de tramos, estados recalculados y elección de saltos. Las prácticas preparan una división, una consulta de caché o una transición. | Intervalos visitados, lecturas reales de estados y valores intermedios, incluidos los inalcanzables.          |
+| Mochila y monedas                  | Cambiar el orden de actualización altera si se reutiliza un elemento. La práctica construye una etapa.                                   | Filas por objeto, estados intermedios y distinción entre ausencia de combinación y cantidad cero.             |
+| Subsecuencias y edición            | Coincidencia contigua frente a saltos y coste variable de sustituir. La práctica llena una fila.                                         | Matrices completas con sus casos base y transiciones entre prefijos.                                          |
+| Rejillas e intervalos              | Tabla completa frente a fila reutilizada y dos órdenes de corte. Las prácticas calculan una fila o el primer corte de un tramo.          | Estados tras obstáculos, coste mínimo, primer corte y desempate.                                              |
+
+Cada reto avanzado muestra los datos de sus casos, las funciones que debe exponer y los estados esperados. Los límites de lecturas cuentan accesos a los arreglos entregados al verificador. Las explicaciones de coste y la elección de estrategia se revisan además con las trazas y el contraste de ejemplos.
+
 ## 2. Principios para no dejar vacíos
 
 1. **Ningún símbolo ni término aparece sin explicarse antes con un ejemplo.** Primero el caso concreto, después la definición.

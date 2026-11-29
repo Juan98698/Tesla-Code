@@ -1,5 +1,5 @@
 import { escapeHtml as e } from '../core/html.js';
-import { topicIndex, filterTopics, topicHref } from '../domain/topics.js';
+import { topicIndex, filterTopics, topicHref, topicCollections } from '../domain/topics.js';
 import { isUnlocked, nextLesson } from '../domain/curriculum.js';
 import { getJson } from '../repositories/content-repository.js';
 import {
@@ -170,17 +170,18 @@ export function mountTopicExercise(root, activity, title, context, options = {})
   );
 }
 
-const topicLink = (topic, label = topic.title, className = 'text-link') =>
-  `<a class="${className}" href="${topicHref(topic.id)}" data-topic="${e(topic.id)}">${e(label)}</a>`;
-
 export async function mountTopicLearning(root, ctx, dependencies = {}) {
-  const loadConcepts =
-    dependencies.loadConcepts ?? (() => getJson('content/learning/javascript-concepts.json'));
+  const routeId = ctx.topicRoute ?? 'fundamentos';
+  const collection = topicCollections[routeId];
+  const draftScope = routeId === 'fundamentos' ? 'topics/' : 'topics/' + routeId + '/';
+  const topicLink = (topic, label = topic.title) =>
+    `<a class="text-link" href="${topicHref(topic.id, routeId)}" data-topic="${e(topic.id)}">${e(label)}</a>`;
+  const loadConcepts = dependencies.loadConcepts ?? (() => getJson(collection.catalog));
   const loadGuides =
     dependencies.loadGuides ?? (() => getJson('content/learning/javascript-guides.json'));
   const exerciseOptions = dependencies.exerciseOptions ?? {};
   const isActive = dependencies.isActive ?? (() => true);
-  const route = ctx.routes.find((item) => item.id === 'fundamentos');
+  const route = ctx.routes.find((item) => item.id === routeId);
   const catalog = await loadConcepts();
   if (!isActive()) return () => {};
   const topics = topicIndex(catalog);
@@ -191,22 +192,29 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
   let alive = true;
   let revision = 0;
   let cleanups = [];
-  view.history.replaceState(null, '', topicHref(selected));
+  view.history.replaceState(null, '', topicHref(selected, routeId));
   const disposeContent = () => {
     cleanups.forEach((dispose) => dispose());
     cleanups = [];
   };
 
-  root.innerHTML = `<section class="topic-learning" aria-label="Aprender JavaScript por conceptos">
-    <header class="topic-intro"><h2>JavaScript por conceptos</h2>
-    <p>Sigue el índice desde el primer programa o busca una palabra, un operador o un método. Cada ficha explica una idea y te permite probarla con un ejemplo propio.</p>
+  const collections = ctx.routes.filter((item) => Object.hasOwn(topicCollections, item.id));
+  const searchSubject = routeId === 'algoritmia' ? 'Algoritmia' : 'JavaScript';
+  const introduction =
+    routeId === 'algoritmia'
+      ? 'Empieza por entradas, pasos y pruebas. Después compara estructuras, búsquedas, grafos y programación dinámica con los datos de cada ejemplo.'
+      : 'Sigue el índice desde el primer programa o busca una palabra, un operador o un método. Cada ficha explica una idea y te permite probarla con un ejemplo propio.';
+  root.innerHTML = `<section class="topic-learning" aria-label="${e(collection.title)}">
+    <header class="topic-intro"><h2>${e(collection.title)}</h2>
+    ${collections.length > 1 ? `<nav class="btns" aria-label="Rutas para aprender por temas">${collections.map((item) => `<a class="btn ghost small" href="${topicHref(undefined, item.id)}" ${item.id === routeId ? 'aria-current="page"' : ''}>${e(topicCollections[item.id].label)}</a>`).join('')}</nav>` : ''}
+    <p>${e(introduction)}</p>
     <p class="topic-consultation-note">Consulta libre · Tus borradores se guardan en este navegador. El proyecto y el progreso se trabajan en la ruta.</p></header>
-    <div class="topic-layout"><details class="topic-index" open><summary>Índice de JavaScript <span>${topics.length} conceptos</span></summary>
-    <label for="topic-search">Buscar un tema de JavaScript</label><input type="search" id="topic-search" placeholder="Ej. let, ?., .map(), SOLID" maxlength="100">
-    <p data-topic-count role="status"></p><nav aria-label="Temas de JavaScript" data-topic-nav></nav></details>
+    <div class="topic-layout"><details class="topic-index" open><summary>Índice de ${searchSubject} <span>${topics.length} conceptos</span></summary>
+    <label for="topic-search">Buscar un tema de ${searchSubject}</label><input type="search" id="topic-search" placeholder="${e(collection.hint)}" maxlength="100">
+    <p data-topic-count role="status"></p><nav aria-label="Temas de ${searchSubject}" data-topic-nav></nav></details>
     <article class="topic-content"></article></div></section>`;
   const search = root.querySelector('input');
-  const nav = root.querySelector('nav');
+  const nav = root.querySelector('[data-topic-nav]');
   const article = root.querySelector('article');
   const count = root.querySelector('[data-topic-count]');
   const expanded = new Set();
@@ -226,7 +234,7 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
         expanded.has(group.id) ||
         members.some((entry) => entry.id === selected);
       block.innerHTML = `<summary>${e(group.title)} <span>${members.length}${group.optional ? ' · Opcional' : ''}</span></summary>
-        ${members.map((entry) => `<a href="${topicHref(entry.id)}" data-topic="${e(entry.id)}" ${entry.id === selected ? 'aria-current="page"' : ''}>${e(entry.title)}</a>`).join('')}`;
+        ${members.map((entry) => `<a href="${topicHref(entry.id, routeId)}" data-topic="${e(entry.id)}" ${entry.id === selected ? 'aria-current="page"' : ''}>${e(entry.title)}</a>`).join('')}`;
       nav.append(block);
     }
     if (!shown.length)
@@ -239,7 +247,7 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
     }
     selected = id;
     ctx.topic = id;
-    view.history.pushState(null, '', topicHref(id));
+    view.history.pushState(null, '', topicHref(id, routeId));
     drawIndex();
     return showTopic(true);
   }
@@ -320,18 +328,18 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
         </section>
         <div data-topic-trace></div><details class="topic-glossary"><summary>Consultar términos de programación</summary><dl>${glossary.map(([term, definition]) => `<dt>${e(term)}</dt><dd>${e(definition)}</dd>`).join('')}</dl></details>
         <section data-topic-practice aria-label="Práctica del tema"></section>
-        ${earlierDrafts(topic, catalog.aliases, root.ownerDocument)}
+        ${routeId === 'fundamentos' ? earlierDrafts(topic, catalog.aliases, root.ownerDocument) : ''}
         <nav class="topic-neighbors" aria-label="Secuencia de conceptos">${neighbors.join('')}</nav>
-        <footer class="topic-footer"><h3>Aplica el concepto en Fundamentos</h3><p>${unlocked ? 'La lección de referencia está disponible en tu recorrido.' : 'Para entregar el proyecto, completa primero los pasos previos de la ruta.'}</p>
-        <a class="btn small" href="#/leccion/fundamentos/${topic.reference}/aprender">Ver lección de referencia →</a><p>${e(reference.title)}</p>
-        ${next ? `<a class="text-link" href="#/leccion/fundamentos/${next.id}/aprender">Mi siguiente paso en la ruta →</a>` : ''}</footer>
+        <footer class="topic-footer"><h3>Aplica el concepto en ${e(route.name)}</h3><p>${unlocked ? 'La lección de referencia está disponible en tu recorrido.' : 'Para entregar el proyecto, completa primero los pasos previos de la ruta.'}</p>
+        <a class="btn small" href="#/leccion/${routeId}/${topic.reference}/aprender">Ver lección de referencia →</a><p>${e(reference.title)}</p>
+        ${next ? `<a class="text-link" href="#/leccion/${routeId}/${next.id}/aprender">Mi siguiente paso en la ruta →</a>` : ''}</footer>
         <details class="topic-sources"><summary>Fuentes y documentación</summary>${data.sources.map((source) => `<p><a class="text-link" href="${e(source.url)}" target="_blank" rel="noopener noreferrer">${e(source.title)}</a></p>`).join('')}</details>`;
       cleanups.push(
         mountCodeExamples(
           article.querySelector('#lesson'),
           { examples },
           {
-            context: 'topics/' + topic.id,
+            context: draftScope + topic.id,
             ...exerciseOptions,
           },
         ),
@@ -347,7 +355,8 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
       if (data.teaching) {
         const reasoning = root.ownerDocument.createElement('div');
         practice.append(reasoning);
-        cleanups.push(mountTopicReasoning(reasoning, { ...topic, teaching: data.teaching }));
+        const reasoningId = routeId === 'fundamentos' ? topic.id : routeId + '/' + topic.id;
+        cleanups.push(mountTopicReasoning(reasoning, { id: reasoningId, teaching: data.teaching }));
       }
       if (!unavailable) {
         const activities = [
@@ -370,7 +379,7 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
               body,
               { ...activity, type: 'javascript' },
               activity.title,
-              'topics/' + topic.id,
+              draftScope + topic.id,
               exerciseOptions,
             ),
           );

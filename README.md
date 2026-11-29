@@ -70,7 +70,7 @@ Las simulaciones de IA son didácticas y locales: no ejecutan modelos ni consume
 
 El motor tiene límites de tiempo/salida y capacidades distintas de una instalación local. El ejemplo de hilos explica cómo ejecutarlo en el equipo; los comandos de terminal y Git siguen siendo locales. Cada ejecución Python en el navegador empieza de nuevo y sus archivos son temporales.
 
-**Laboratorio → Aprender por temas** reúne 144 fichas de JavaScript ordenadas en 18 bloques. Busca desde `let`, `for…of` y `.filter()` hasta POO, SOLID, promesas y DOM. Cada ficha tiene su propia explicación y un ejemplo con su resultado. Los enlaces de referencia conectan los conceptos con las 78 lecciones de Fundamentos y sus entregas. [Alcance y correspondencia editorial](docs/javascript-learning-topics.md).
+**Laboratorio → Aprender por temas** permite elegir entre Fundamentos y Algoritmia con JavaScript. En Fundamentos puedes buscar `let`, `for…of`, `.filter()` y otros conceptos del lenguaje. En Algoritmia puedes probar técnicas desde búsqueda lineal hasta grafos y programación dinámica. Las fichas enlazan con las lecciones del proyecto correspondiente. [Fundamentos](docs/javascript-learning-topics.md) · [Algoritmia](docs/algoritmia-javascript.md#consulta-de-conceptos-en-el-laboratorio).
 
 El buscador reconoce nombres de métodos con punto, paréntesis y referencias como `Array.prototype.map()`. Puedes buscar `.reduce`, `.filter`, `.includes`, `.entries`, «pilas», «colas», «stack» o «queue». Los resultados muestran referencias de API y distinguen `Object.entries()` de los iteradores de arreglos y Map.
 

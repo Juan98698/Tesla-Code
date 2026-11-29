@@ -1,6 +1,27 @@
 import { isPublished } from './curriculum.js';
 
-export const topicHref = (id) => `#/practica/javascript/temas/${id}`;
+export const topicCollections = {
+  fundamentos: {
+    segment: 'javascript',
+    label: 'Fundamentos con JavaScript',
+    title: 'JavaScript por conceptos',
+    catalog: 'content/learning/javascript-concepts.json',
+    hint: 'Ej. let, ?., .map(), SOLID',
+  },
+  algoritmia: {
+    segment: 'algoritmia',
+    label: 'Algoritmia con JavaScript',
+    title: 'Algoritmia por conceptos',
+    catalog: 'content/learning/algoritmia-concepts.json',
+    hint: 'Ej. Big O, colas, BFS, mochila',
+  },
+};
+
+export const topicRouteForSegment = (segment) =>
+  Object.keys(topicCollections).find((id) => topicCollections[id].segment === segment);
+
+export const topicHref = (id, route = 'fundamentos') =>
+  `#/practica/${topicCollections[route].segment}/temas${id ? '/' + id : ''}`;
 export const foldTopic = (text) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es').trim();
 // Consultation has its own sequence. References point back to published lessons.

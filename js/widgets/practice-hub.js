@@ -2,6 +2,7 @@ import { assetUrl } from '../core/assets.js';
 import { escapeHtml as e } from '../core/html.js';
 import { isPublished, isUnlocked, lessonKey, routeEdition } from '../domain/curriculum.js';
 import { LAB_FORMATS, PRACTICE_TYPES, TOPICS } from '../domain/practice.js';
+import { topicRouteForSegment } from '../domain/topics.js';
 import { loadLaboratory } from '../repositories/content-repository.js';
 import { mountChoice, mountPractice } from './practice.js';
 
@@ -136,7 +137,7 @@ export async function mount(root, ctx, load = loadLaboratory) {
   async function openTopics() {
     if (topicDispose || topicLoading) return;
     topicLoading = true;
-    topicsPanel.innerHTML = '<p role="status">Preparando el índice de JavaScript…</p>';
+    topicsPanel.innerHTML = '<p role="status">Preparando el índice de temas…</p>';
     try {
       const { mountTopicLearning } = await import('../features/topic-learning.js');
       if (!alive) return;
@@ -379,7 +380,8 @@ export async function mount(root, ctx, load = loadLaboratory) {
         sibling.setAttribute('aria-pressed', String(sibling === button));
       filters.mode = button.dataset.mode;
       filters.topic = filters.type = 'all';
-      if (filters.mode !== 'topics' && location.hash.startsWith('#/practica/javascript/'))
+      const [, segment, section] = location.hash.slice(2).split('/');
+      if (filters.mode !== 'topics' && section === 'temas' && topicRouteForSegment(segment))
         root.ownerDocument.defaultView.history.replaceState(null, '', '#/practica');
       displayMode();
     };

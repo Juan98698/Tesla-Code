@@ -19,6 +19,9 @@ await once(server, 'listening');
 const origin = `http://127.0.0.1:${server.address().port}`;
 const catalog = JSON.parse(readFileSync('content/learning/javascript-guides.json', 'utf8'));
 const concepts = JSON.parse(readFileSync('content/learning/javascript-concepts.json', 'utf8'));
+const algorithmConcepts = JSON.parse(
+  readFileSync('content/learning/algoritmia-concepts.json', 'utf8'),
+);
 let browser;
 const stored = (page) => page.evaluate(() => localStorage.getItem('teslacode:progress:v2'));
 try {
@@ -35,11 +38,14 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     const lessonRequests = [];
     const guideRequests = [];
+    const algorithmRequests = [];
     page.on('request', (request) => {
       if (request.url().includes('/content/lessons/fundamentos/'))
         lessonRequests.push(request.url());
       if (request.url().includes('/content/learning/javascript-guides.json'))
         guideRequests.push(request.url());
+      if (request.url().includes('/content/learning/algoritmia-concepts.json'))
+        algorithmRequests.push(request.url());
     });
     await page.goto(origin + '/#/practica');
     await page.getByRole('button', { name: 'Aprender por temas', exact: true }).waitFor();
@@ -431,6 +437,119 @@ try {
     await page.getByRole('heading', { name: 'let y reasignación', exact: true }).waitFor();
     assert.equal(await page.evaluate(() => __speech.current), undefined);
     assert.ok(await page.evaluate((before) => __speech.cancels > before, cancels));
+    assert.deepEqual(algorithmRequests, []);
+    if (width === 390) {
+      const libraries = page.getByRole('navigation', { name: 'Rutas para aprender por temas' });
+      await libraries.getByRole('link', { name: 'Algoritmia con JavaScript' }).press('Enter');
+      await page
+        .getByRole('heading', { name: 'Entradas, reglas y resultado', exact: true })
+        .waitFor();
+      assert.equal(algorithmRequests.length, 1);
+      const findAlgorithm = page.getByLabel('Buscar un tema de Algoritmia');
+      await findAlgorithm.fill('BFS');
+      await findAlgorithm.press('Enter');
+      await page
+        .getByRole('heading', { name: 'BFS por niveles y distancia en aristas', exact: true })
+        .waitFor();
+      assert.match(page.url(), /\/algoritmia\/temas\/bfs$/);
+
+      const preview = page.locator('.code-example').first();
+      await preview.locator(':scope > summary').click();
+      await preview.getByRole('button', { name: 'Ejecutar código' }).click();
+      await preview.locator('.console-output').getByText('[0,1,1,2,-1]', { exact: true }).waitFor();
+      const practice = page.locator('[data-topic-exercise="bfs-challenge"]');
+      const solution = algorithmConcepts.groups
+        .flatMap((group) => group.topics)
+        .find((topic) => topic.id === 'bfs').body.challenge.solution;
+      await practice.locator('.code-editor').fill(solution);
+      await practice.getByRole('button', { name: 'Comprobar ejercicio' }).click();
+      await practice.locator('.practice-feedback.ok').waitFor();
+      await practice.locator('.code-editor').fill(solution + '\n// mi consulta de grafos');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      assert.equal(await stored(page), before);
+
+      await page.getByRole('link', { name: 'Ver lección de referencia →' }).click();
+      await page
+        .getByText(
+          'Completa la práctica y la comprobación de los pasos previos para desbloquear esta lección.',
+        )
+        .waitFor();
+      await page.goto(origin + '/#/practica/algoritmia/temas/gr-bfs');
+      await practice.locator('.code-editor').waitFor();
+      assert.match(page.url(), /\/algoritmia\/temas\/bfs$/);
+      assert.match(await practice.locator('.code-editor').inputValue(), /mi consulta de grafos/);
+
+      await findAlgorithm.fill('Fenwick');
+      await findAlgorithm.press('Enter');
+      await page
+        .getByRole('heading', { name: 'Fenwick para prefijos con actualizaciones', exact: true })
+        .waitFor();
+      const trace = page.getByRole('region', { name: 'Recorrido del ejemplo original' });
+      await trace
+        .getByRole('status')
+        .getByText(/1 de 4.*bit/)
+        .waitFor();
+      await trace.getByRole('button', { name: 'Siguiente momento' }).press('Enter');
+      await trace
+        .getByRole('status')
+        .getByText(/2 de 4.*dos primeros datos/)
+        .waitFor();
+      await trace.getByRole('button', { name: 'Anterior', exact: true }).press('Enter');
+      await trace
+        .getByRole('status')
+        .getByText(/1 de 4/)
+        .waitFor();
+
+      const comparison = page.locator('#lesson > section').filter({
+        has: page.getByRole('heading', {
+          name: 'Mismo cambio en prefijos simples y en Fenwick',
+          exact: true,
+        }),
+      });
+      await comparison.locator('.code-example > summary').click();
+      await comparison.getByRole('button', { name: 'Ejecutar código' }).click();
+      await comparison
+        .locator('.console-output')
+        .getByText('[4,[3,4],[17,[6,4]]]', { exact: true })
+        .waitFor();
+      const guided = page.locator('[data-topic-exercise="fenwick-guided"]');
+      await guided.getByRole('button', { name: 'Comprobar ejercicio' }).click();
+      await guided.locator('.practice-feedback.bad').waitFor();
+      const fenwick = algorithmConcepts.groups
+        .flatMap((group) => group.topics)
+        .find((topic) => topic.id === 'fenwick');
+      await guided.locator('.code-editor').fill(fenwick.body.guided.solution);
+      await guided.getByRole('button', { name: 'Comprobar ejercicio' }).click();
+      await guided.locator('.practice-feedback.ok').waitFor();
+      await guided
+        .getByText(/Lecturas observadas 2 de 2 permitidas/)
+        .first()
+        .waitFor();
+      const challenge = page.locator('[data-topic-exercise="fenwick-challenge"]');
+      await challenge.locator('.code-editor').fill(fenwick.body.challenge.solution);
+      await challenge.getByRole('button', { name: 'Comprobar ejercicio' }).click();
+      await challenge.locator('.practice-feedback.ok').waitFor();
+      await challenge
+        .getByText(/Lecturas observadas 6 de 6 permitidas/)
+        .first()
+        .waitFor();
+      assert.equal(await stored(page), before);
+      await libraries.getByRole('link', { name: 'Fundamentos con JavaScript' }).press('Enter');
+      await page
+        .getByRole('heading', { name: 'La consola y console.log()', exact: true })
+        .waitFor();
+      assert.equal(await stored(page), before);
+
+      await page.goto(origin + '/#/leccion/algoritmia/tm-contrato/aprender');
+      await page.getByRole('link', { name: 'Explorar este tema en el Laboratorio →' }).click();
+      await page
+        .getByRole('heading', { name: 'Entradas, reglas y resultado', exact: true })
+        .waitFor();
+      assert.match(page.url(), /\/algoritmia\/temas\/contrato$/);
+      console.log(
+        '✓ Algoritmia por temas: búsqueda, consola, casos, borradores y acceso a Tesla Metro.',
+      );
+    }
     assert.deepEqual(errors, []);
     await context.close();
     console.log(

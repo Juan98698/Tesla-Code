@@ -68,6 +68,22 @@ export function conceptCatalogErrors(catalog, route, guides) {
       !body.sources.every((item) => item.url?.startsWith('https://') && text(item.title))
     )
       errors.push('Ficha sin teoría, práctica, ejemplo completo o fuente: ' + id);
+    if (body?.walkthrough !== undefined) {
+      const lines = text(body.example?.code) ? body.example.code.split('\n').length : 0;
+      if (
+        !Array.isArray(body.walkthrough) ||
+        !body.walkthrough.length ||
+        body.walkthrough.some(
+          (step) =>
+            !Number.isInteger(step?.line) ||
+            step.line < 1 ||
+            step.line > lines ||
+            !text(step.state) ||
+            !text(step.explanation),
+        )
+      )
+        errors.push('Traza fuera del ejemplo o incompleta: ' + id);
+    }
     const exampleIds = new Set([body?.example?.id ?? id + '-example']);
     for (const example of body?.examples ?? []) {
       if (

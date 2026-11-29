@@ -34,6 +34,8 @@ const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const route = indexRoute(read('content/curriculum/fundamentos.json'));
 const catalog = read('content/learning/javascript-guides.json');
 const concepts = read('content/learning/javascript-concepts.json');
+const algorithmRoute = indexRoute(read('content/curriculum/algoritmia.json'));
+const algorithmConcepts = read('content/learning/algoritmia-concepts.json');
 const context = (topic) => ({
   routes: [route],
   state: { completed: [], xp: 100, bookmarks: ['fundamentos/js-tu-primer-programa'] },
@@ -161,6 +163,202 @@ test('the concept catalogue is sequential, covers every published lesson and has
 
 const runTopicCase = (activity, code, item) =>
   runJavaScriptAsync(code, item, false, activity.entrypoint, activity.bindings, activity.syntax);
+
+test('Algoritmia covers the published Tesla Metro sequence with runnable examples and variable exercises', async () => {
+  assert.deepEqual(conceptCatalogErrors(algorithmConcepts, algorithmRoute, []), []);
+  const topics = topicIndex(algorithmConcepts);
+  assert.equal(topicHref('bfs', 'algoritmia'), '#/practica/algoritmia/temas/bfs');
+  assert.equal(filterTopics(topics, 'búsqueda lineal')[0].id, 'busqueda-lineal');
+  assert.equal(filterTopics(topics, 'A*')[0].id, 'a-estrella');
+  assert.equal(filterTopics(topics, 'coin change')[0].id, 'cambio-de-monedas');
+
+  for (const { id, body } of topics) {
+    for (const example of [body.example, ...(body.examples ?? [])]) {
+      const sample = { name: example.id ?? id, stdout: example.stdout };
+      const { result } = await runJavaScriptAsync(example.code, sample);
+      assert.equal(result.passed, true, sample.name + ' ' + JSON.stringify(result));
+    }
+
+    for (const activity of [body.challenge, body.guided, body.bug].filter(Boolean)) {
+      assert.deepEqual(javascriptExerciseErrors(activity), [], id);
+      assert.ok(new Set(activity.cases.map((item) => JSON.stringify(item.args))).size >= 2, id);
+      assert.ok(new Set(activity.cases.map((item) => JSON.stringify(item.expected))).size >= 2, id);
+      let starterRejected = false;
+      for (const item of activity.cases) {
+        const { result } = await runTopicCase(activity, activity.solution, item);
+        assert.equal(result.passed, true, id + '/' + item.name + ' ' + JSON.stringify(result));
+        if (!starterRejected) {
+          try {
+            starterRejected = !(await runTopicCase(activity, activity.starter, item)).result.passed;
+          } catch (error) {
+            assert.match(error.message, /estructuras del contrato|métodos del contrato/, id);
+            starterRejected = true;
+          }
+        }
+      }
+      assert.ok(starterRejected, id + ': el código inicial debe necesitar trabajo');
+    }
+  }
+});
+
+test('advanced Algoritmia topics include a guided progression and a separate comparative example', () => {
+  const topics = new Map(topicIndex(algorithmConcepts).map((topic) => [topic.id, topic.body]));
+  const priorities = [
+    'rotaciones-avl',
+    'kmp',
+    'fenwick',
+    'flujo-residual',
+    'dijkstra',
+    'dividir-y-combinar',
+    'memoizacion',
+    'tabulacion',
+    'mochila',
+    'cambio-de-monedas',
+    'subsecuencia-comun',
+    'distancia-de-edicion',
+    'rutas-en-rejilla',
+    'intervalos-dp',
+  ];
+  for (const id of priorities) {
+    const body = topics.get(id);
+    assert.ok(body.walkthrough.length >= 4, id);
+    assert.ok(new Set(body.walkthrough.map((step) => step.line)).size >= 3, id);
+    assert.ok(body.examples.length, id);
+    assert.notEqual(body.guided.entrypoint, body.challenge.entrypoint, id);
+    assert.ok(
+      body.challenge.cases.some((item) => item.entrypoint),
+      id,
+    );
+  }
+  const malformed = structuredClone(algorithmConcepts);
+  const avl = topicIndex(malformed).find((topic) => topic.id === 'rotaciones-avl');
+  avl.body.walkthrough[0].line = 1000;
+  assert.ok(
+    conceptCatalogErrors(malformed, algorithmRoute, []).includes(
+      'Traza fuera del ejemplo o incompleta: rotaciones-avl',
+    ),
+  );
+});
+
+test('technique checks reject AVL median, repeated memoization work and scans that ignore the index', async () => {
+  const topics = new Map(topicIndex(algorithmConcepts).map((topic) => [topic.id, topic.body]));
+  const median = `function raizBalanceada(claves) {
+    const datos = [...new Set(claves)].sort((a, b) => a - b);
+    return [datos[Math.floor(datos.length / 2)], Math.ceil(Math.log2(datos.length + 1))];
+  }`;
+  const avl = topics.get('rotaciones-avl').challenge;
+  const four = avl.cases.find((item) => item.name.startsWith('Cuatro inserciones'));
+  const wrongRoot = (await runTopicCase(avl, median, four)).result;
+  assert.equal(wrongRoot.actual, '[3,3]');
+  assert.equal(wrongRoot.passed, false);
+
+  const noCache = `function informeDeSaltos(bloqueos, metas) {
+    const vistos = new Set();
+    function formas(n) {
+      if (n < 0) return 0;
+      if (n === 0) return 1;
+      vistos.add(n);
+      return bloqueos[n - 1] === 1 ? 0 : formas(n - 1) + formas(n - 2);
+    }
+    return [metas.map(formas), vistos.size];
+  }`;
+  const memo = topics.get('memoizacion').challenge;
+  const duplicate = memo.cases.find((item) => item.maxArrayReads === 8);
+
+  const windows = `function coincidenciasKmp(texto, patron) {
+    const posiciones = [];
+    for (let i = 0; i + patron.length <= texto.length; i++) {
+      let j = 0;
+      while (j < patron.length && texto[i + j] === patron[j]) j++;
+      if (j === patron.length) posiciones.push(i);
+    }
+    return posiciones;
+  }`;
+  const kmp = topics.get('kmp').challenge;
+  const longText = kmp.cases.find((item) => item.maxArrayReads);
+  const fenwickCopy = `function sumarBloques(bit, cantidad) {
+    const copia = bit.slice();
+    let suma = 0;
+    const indices = [];
+    for (let i = cantidad; i > 0; i -= i & -i) {
+      suma += copia[i];
+      indices.push(i);
+    }
+    return [suma, indices];
+  }`;
+  const fenwick = topics.get('fenwick').challenge;
+  const longPrefix = fenwick.cases.find((item) => item.maxArrayReads === 6);
+
+  for (const [activity, alternative, item] of [
+    [memo, noCache, duplicate],
+    [kmp, windows, longText],
+    [fenwick, fenwickCopy, longPrefix],
+  ]) {
+    const result = (await runTopicCase(activity, alternative, item)).result;
+    assert.equal(result.actual, JSON.stringify(item.expected), item.name);
+    assert.ok(result.arrayReads > result.maxArrayReads, item.name);
+    assert.equal(result.passed, false, item.name);
+  }
+
+  const flow = topics.get('flujo-residual').challenge;
+  const reassignment = flow.cases.find((item) => item.name.startsWith('El segundo camino'));
+  const noReverse = flow.solution.replace('residual[v][u] += paso;', '');
+  assert.notEqual(noReverse, flow.solution);
+  const withoutReassignment = (await runTopicCase(flow, noReverse, reassignment)).result;
+  assert.equal(JSON.parse(withoutReassignment.actual)[0], 1);
+  assert.equal(withoutReassignment.passed, false);
+});
+
+test('binary search checks its reading budget and weighted path algorithms agree on nonnegative edges', async () => {
+  const topics = new Map(topicIndex(algorithmConcepts).map((topic) => [topic.id, topic.body]));
+  const binary = topics.get('busqueda-binaria').challenge;
+  const budget = binary.cases.find((item) => item.maxArrayReads);
+  const linear =
+    'function primeraBinaria(lista, objetivo) { let i = 0; while (i < lista.length) { if (lista[i] === objetivo) return i; i++; } return -1; }';
+  const slow = (await runTopicCase(binary, linear, budget)).result;
+  assert.equal(slow.passed, false);
+  assert.ok(slow.arrayReads > slow.maxArrayReads);
+
+  const dijkstra = topics.get('dijkstra').challenge;
+  const floyd = topics.get('floyd-warshall').challenge;
+  const edges = [
+    [0, 1, 9],
+    [0, 2, 0],
+    [2, 1, 2],
+    [1, 3, 1],
+    [2, 3, 4],
+  ];
+  const graph = edges.reduce(
+    (groups, [from, to, weight]) => {
+      groups[from].push([to, weight]);
+      return groups;
+    },
+    [[], [], [], []],
+  );
+  const distances = (
+    await runTopicCase(floyd, floyd.solution, {
+      name: 'todos los pares',
+      args: [4, edges],
+      expected: [
+        [0, 2, 0, 3],
+        [null, 0, null, 1],
+        [null, 2, 0, 3],
+        [null, null, null, 0],
+      ],
+    })
+  ).result;
+  assert.equal(distances.passed, true);
+  for (const [origin, expected] of JSON.parse(distances.actual).entries()) {
+    const single = (
+      await runTopicCase(dijkstra, dijkstra.solution, {
+        name: 'un origen',
+        args: [graph, origin],
+        expected,
+      })
+    ).result;
+    assert.equal(single.passed, true, 'origen ' + origin);
+  }
+});
 
 test('runnable examples and all concept activities agree with the JavaScript evaluator', async () => {
   let checked = 0;

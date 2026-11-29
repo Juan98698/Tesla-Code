@@ -18,6 +18,7 @@ import {
 } from './domain/curriculum.js';
 import { recordAttempt, completeIfReady } from './domain/progress.js';
 import { recordProjectArtifact } from './domain/learning-project.js';
+import { topicRouteForSegment } from './domain/topics.js';
 import { updateStreak } from './domain/gamification.js';
 import {
   homePage,
@@ -278,6 +279,12 @@ async function render() {
         }
       };
     } else if (view === 'practica') {
+      const topicRoute =
+        lid === 'temas'
+          ? topicRouteForSegment(rid)
+          : rid === 'javascript'
+            ? 'fundamentos'
+            : undefined;
       root.innerHTML = practicePage();
       disposeView = mountDepthScene(root);
       await mountWidget(root.querySelector('[data-lab="practice-hub"]'), 'practice-hub', version, {
@@ -285,7 +292,8 @@ async function render() {
         routes,
         state,
         route: rid,
-        learningTopics: rid === 'javascript',
+        learningTopics: Boolean(topicRoute),
+        topicRoute,
         topic: lid === 'temas' ? requestedTab : undefined,
         mountWidget: (body, name) => mountWidget(body, name, version),
       });

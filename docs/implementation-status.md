@@ -879,3 +879,19 @@ Se revisaron 21 fichas, con 14 ejemplos ejecutables adicionales y dos ejercicios
 La prueba móvil abre `for` desde el buscador, ejecuta el ejemplo de claves, comprueba la agenda de `forEach()` y accede a su ficha especializada. Al regresar recupera el borrador y contrasta el estado de progreso. Sigue pendiente observar con principiantes si el orden y los criterios de elección les permiten transferir cada técnica.
 
 Pasaron la compilación, la validación del contenido, la revisión de formato y la comprobación técnica local. La suite de temas pasó en Chromium a 1440, 390 y 320 px. La cobertura se comprobó en serie en Windows después de agotar el tiempo del ejecutor de pruebas en paralelo. Pasaron 328 pruebas y los 59 módulos cumplieron sus mínimos por archivo.
+
+## Aprender Algoritmia por conceptos
+
+El Laboratorio ofrece un índice de Algoritmia con JavaScript junto al de Fundamentos. Sus 79 fichas se ordenan en siete bloques y cubren las 67 lecciones publicadas de Tesla Metro. Cada ficha tiene teoría propia, ejemplo editable y reto. Hay 269 casos de reto y 25 casos de reparación, con fronteras como lista vacía, coincidencias duplicadas, destino inalcanzable y estados que solo admiten usar un objeto una vez.
+
+La consola ejecuta las fichas de consulta y guarda sus borradores por ruta y tema. El índice de Algoritmia se carga al abrirlo. Cada ficha enlaza a su lección, donde el itinerario aplica sus requisitos de avance. El [registro editorial](algoritmia-javascript.md#consulta-de-conceptos-en-el-laboratorio) resume el alcance y las comparaciones. La revisión docente independiente y el piloto con principiantes quedan pendientes.
+
+Pasaron 330 pruebas en serie y los mínimos de cobertura de los 59 módulos. Chromium verificó el acceso a Algoritmia, la búsqueda por teclado, el ejemplo de BFS, la recuperación del borrador y los enlaces hacia y desde las lecciones. También pasaron la compilación, la validación de contenido, las suites de temas y Laboratorio y la actualización de caché con conservación del progreso.
+
+## Evidencia de técnica en las fichas avanzadas de Algoritmia
+
+Se profundizaron 14 fichas de AVL, KMP, Fenwick, flujo máximo, Dijkstra y estrategias de diseño. Cada una agrega una traza interactiva, un ejemplo comparativo y una práctica guiada. Las 79 fichas conservan su orden, sus identificadores y sus lecciones de referencia. El [registro editorial](algoritmia-javascript.md#práctica-guiada-y-evidencia-de-la-técnica) localiza la evidencia que añade cada reto.
+
+Los retos ampliados permiten inspeccionar árboles y alturas, bordes y retrocesos, estados intermedios de programación dinámica, cambios en bloques Fenwick y caminos aumentantes. Las pruebas de regresión rechazan dos soluciones que antes pasaban los casos de AVL y memoización. KMP y Fenwick también se prueban con alternativas que obtienen la salida esperada y exceden el presupuesto de lecturas. La traza interactiva señala líneas del ejemplo original y el validador verifica su correspondencia. La revisión con principiantes sigue pendiente.
+
+Pasaron 332 pruebas en serie y los mínimos de cobertura de los 59 módulos. Chromium móvil permitió recorrer la traza de Fenwick, ejecutar la comparación, corregir la práctica guiada y completar los casos del reto con su presupuesto de lecturas. También pasaron compilación, validación, formato, política técnica, las suites de temas y del Laboratorio y la conservación de XP al actualizar la caché.
