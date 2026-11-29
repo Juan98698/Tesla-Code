@@ -895,3 +895,9 @@ Se profundizaron 14 fichas de AVL, KMP, Fenwick, flujo máximo, Dijkstra y estra
 Los retos ampliados permiten inspeccionar árboles y alturas, bordes y retrocesos, estados intermedios de programación dinámica, cambios en bloques Fenwick y caminos aumentantes. Las pruebas de regresión rechazan dos soluciones que antes pasaban los casos de AVL y memoización. KMP y Fenwick también se prueban con alternativas que obtienen la salida esperada y exceden el presupuesto de lecturas. La traza interactiva señala líneas del ejemplo original y el validador verifica su correspondencia. La revisión con principiantes sigue pendiente.
 
 Pasaron 332 pruebas en serie y los mínimos de cobertura de los 59 módulos. Chromium móvil permitió recorrer la traza de Fenwick, ejecutar la comparación, corregir la práctica guiada y completar los casos del reto con su presupuesto de lecturas. También pasaron compilación, validación, formato, política técnica, las suites de temas y del Laboratorio y la conservación de XP al actualizar la caché.
+
+## Acceso a Algoritmia desde el índice del Laboratorio
+
+El selector de **Fundamentos con JavaScript** y **Algoritmia con JavaScript** aparece junto al índice de cada ficha. Sigue disponible con el índice plegado y permanece a la vista al desplazarse por la teoría en escritorio. En móvil aparece encima del índice y se puede usar con teclado. Las direcciones y el acceso a las fichas conservan su comportamiento.
+
+La prueba de Chromium pliega el índice a 1440, 390 y 320 px y comprueba que el enlace a Algoritmia sigue accesible con teclado. En escritorio verifica que el enlace permanece dentro de la pantalla al bajar por la teoría. A 390 px abre el catálogo de Algoritmia desde el índice plegado y continúa el recorrido de búsqueda y prácticas.

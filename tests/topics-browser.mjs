@@ -438,13 +438,34 @@ try {
     assert.equal(await page.evaluate(() => __speech.current), undefined);
     assert.ok(await page.evaluate((before) => __speech.cancels > before, cancels));
     assert.deepEqual(algorithmRequests, []);
+    const libraries = page.getByRole('navigation', { name: 'Rutas para aprender por temas' });
+    const openAlgorithms = libraries.getByRole('link', { name: 'Algoritmia con JavaScript' });
+    const index = page.locator('.topic-index');
+    const indexToggle = index.locator(':scope > summary');
+    await indexToggle.press('Enter');
+    assert.equal(await index.evaluate((details) => details.open), false);
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await openAlgorithms.evaluate((link) => link === document.activeElement), true);
+    if (width === 1440) {
+      await page
+        .getByRole('heading', { name: 'let y reasignación', exact: true })
+        .evaluate((heading) => heading.scrollIntoView({ block: 'start' }));
+      assert.equal(
+        await openAlgorithms.evaluate((link) => {
+          const bounds = link.getBoundingClientRect();
+          return bounds.top >= 0 && bounds.bottom <= innerHeight;
+        }),
+        true,
+        'El selector de rutas sigue a la vista al bajar por la ficha con el índice plegado.',
+      );
+    }
     if (width === 390) {
-      const libraries = page.getByRole('navigation', { name: 'Rutas para aprender por temas' });
-      await libraries.getByRole('link', { name: 'Algoritmia con JavaScript' }).press('Enter');
+      await page.keyboard.press('Enter');
       await page
         .getByRole('heading', { name: 'Entradas, reglas y resultado', exact: true })
         .waitFor();
       assert.equal(algorithmRequests.length, 1);
+      assert.equal(await openAlgorithms.getAttribute('aria-current'), 'page');
       const findAlgorithm = page.getByLabel('Buscar un tema de Algoritmia');
       await findAlgorithm.fill('BFS');
       await findAlgorithm.press('Enter');

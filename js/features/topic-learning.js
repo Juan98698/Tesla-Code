@@ -206,12 +206,13 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
       : 'Sigue el índice desde el primer programa o busca una palabra, un operador o un método. Cada ficha explica una idea y te permite probarla con un ejemplo propio.';
   root.innerHTML = `<section class="topic-learning" aria-label="${e(collection.title)}">
     <header class="topic-intro"><h2>${e(collection.title)}</h2>
-    ${collections.length > 1 ? `<nav class="btns" aria-label="Rutas para aprender por temas">${collections.map((item) => `<a class="btn ghost small" href="${topicHref(undefined, item.id)}" ${item.id === routeId ? 'aria-current="page"' : ''}>${e(topicCollections[item.id].label)}</a>`).join('')}</nav>` : ''}
     <p>${e(introduction)}</p>
     <p class="topic-consultation-note">Consulta libre · Tus borradores se guardan en este navegador. El proyecto y el progreso se trabajan en la ruta.</p></header>
-    <div class="topic-layout"><details class="topic-index" open><summary>Índice de ${searchSubject} <span>${topics.length} conceptos</span></summary>
+    <div class="topic-layout"><div class="topic-sidebar">
+    ${collections.length > 1 ? `<nav class="topic-routes" aria-label="Rutas para aprender por temas">${collections.map((item) => `<a class="btn ghost small" href="${topicHref(undefined, item.id)}" ${item.id === routeId ? 'aria-current="page"' : ''}>${e(topicCollections[item.id].label)}</a>`).join('')}</nav>` : ''}
+    <details class="topic-index" open><summary>Índice de ${searchSubject} <span>${topics.length} conceptos</span></summary>
     <label for="topic-search">Buscar un tema de ${searchSubject}</label><input type="search" id="topic-search" placeholder="${e(collection.hint)}" maxlength="100">
-    <p data-topic-count role="status"></p><nav aria-label="Temas de ${searchSubject}" data-topic-nav></nav></details>
+    <p data-topic-count role="status"></p><nav aria-label="Temas de ${searchSubject}" data-topic-nav></nav></details></div>
     <article class="topic-content"></article></div></section>`;
   const search = root.querySelector('input');
   const nav = root.querySelector('[data-topic-nav]');
