@@ -32,6 +32,17 @@ export function conceptCatalogErrors(catalog, route, guides) {
       errors.push('Términos de búsqueda inválidos: ' + id);
     if (!Array.isArray(requires) || requires.some((base) => !visited.has(base)))
       errors.push('Bases fuera de secuencia: ' + id);
+    const alternatives = topic.alternatives;
+    if (
+      alternatives !== undefined &&
+      (!Array.isArray(alternatives) ||
+        !alternatives.length ||
+        alternatives.some(
+          (entry) => !byId.has(entry?.id) || entry.id === id || !text(entry.when),
+        ) ||
+        new Set(alternatives.map((entry) => entry.id)).size !== alternatives.length)
+    )
+      errors.push('Comparación sin destino válido o repetida: ' + id);
     visited.add(id);
     if (topic.guide) {
       const guide = remainingGuides.get(id);

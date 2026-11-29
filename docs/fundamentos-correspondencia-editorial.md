@@ -4,6 +4,8 @@ La [consulta del Laboratorio](javascript-learning-topics.md) ofrece fichas por c
 
 La [profundización del Laboratorio](javascript-learning-topics.md#profundización-de-los-fundamentos) localiza pruebas y ejercicios que complementan este recorrido en variables, decisiones, ciclos, funciones, arreglos, POO y SOLID. Los ejemplos cambian un dato para contrastar decisiones, y los casos de práctica verifican también fronteras, ausencia y estado.
 
+La lección del calendario con `for` enlaza a una [comparación de variantes en el Laboratorio](javascript-learning-topics.md#correspondencia-complementaria). La práctica de la ruta sigue el calendario con contador. Las consultas de valores, claves y acciones por elemento explican el contexto que necesita cada variante.
+
 Revisión del 17 de noviembre de 2026. La matriz cubre las 78 lecciones de la edición actual. Las primeras tablas detallan el tramo inicial y la tabla final registra las incorporaciones del tramo avanzado. Los números corresponden al orden actual del recorrido.
 
 «Aprender» indica el apartado de la explicación. `e1`, `e2` y `e3` son los sufijos de los ejemplos ejecutables de esa lección. «Implementar» y «Reescribir» identifican las etapas guiadas en «Practicar». En la última columna, el identificador corresponde a un reto posterior a la integración. Cuando vive en otra lección, se indica dónde encontrarlo.

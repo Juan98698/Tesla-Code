@@ -152,6 +152,46 @@ try {
     assert.equal(await stored(page), before);
     assert.deepEqual(lessonRequests, []);
     assert.deepEqual(guideRequests, []);
+    if (width === 390) {
+      await search.fill('for');
+      await search.press('Enter');
+      await page.getByRole('heading', { name: 'Ciclo for y sus variantes', exact: true }).waitFor();
+      const comparisons = page.getByRole('region', { name: 'Cuándo elegir otra opción' });
+      for (const id of ['for-of', 'consulta-for-in', 'consulta-for-each']) {
+        await comparisons.locator(`a[data-topic="${id}"]`).waitFor();
+      }
+
+      const example = page.locator('#lesson > section').filter({
+        has: page.getByRole('heading', {
+          name: 'for…in · leer nombres de propiedades',
+          exact: true,
+        }),
+      });
+      await example.locator('.code-example > summary').click();
+      await example.getByRole('button', { name: 'Ejecutar código' }).click();
+      await example
+        .locator('.console-output')
+        .getByText('Norte 2 Sur 0', { exact: true })
+        .waitFor();
+
+      const activity = page.locator('[data-topic-exercise="for-agenda-foreach"]');
+      const practice = concepts.groups
+        .flatMap((group) => group.topics)
+        .find((topic) => topic.id === 'for').body.practices[0];
+      await activity.locator('.code-editor').fill(practice.solution);
+      await activity.getByRole('button', { name: 'Comprobar ejercicio' }).click();
+      await activity.locator('.practice-feedback.ok').waitFor();
+      await activity.locator('.code-editor').fill(practice.solution + '\n// agenda propia');
+      assert.deepEqual(guideRequests, []);
+      await comparisons.locator('a[data-topic="consulta-for-each"]').press('Enter');
+      await page.locator('[data-topic-exercise="consulta-for-each-guided"]').waitFor();
+      await page.getByRole('region', { name: 'Cuándo elegir otra opción' }).waitFor();
+      await search.fill('for');
+      await search.press('Enter');
+      await activity.locator('.code-editor').waitFor();
+      assert.match(await activity.locator('.code-editor').inputValue(), /agenda propia/);
+      assert.equal(await stored(page), before);
+    }
     for (const [query, id, step] of [
       ['.includes()', 'consulta-includes', 'guided'],
       ['Array.prototype.entries()', 'consulta-entries-iteradores', 'challenge'],

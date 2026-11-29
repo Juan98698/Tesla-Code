@@ -869,3 +869,13 @@ El cortocircuito se explica antes de validar una entrada ausente. `map` se consu
 La comprobación automatizada ejecuta los 142 ejemplos de consola y las 19 actividades de las fichas propias. Los casos de regresión rechazan números fijos en `let`, turnos fijos en `for`, recorridos ajenos al método requerido en `map` y respuestas que omiten o duplican la llamada al colaborador en SOLID. Quedan pendientes la revisión docente independiente y el piloto con principiantes.
 
 La suite de cobertura aprobó 328 pruebas y verificó los mínimos por archivo en los 59 módulos de aplicación. La consulta pasó en Chromium a 1440, 390 y 320 px, incluido el rechazo de una salida fija y la aceptación de la reasignación en móvil. La suite del Laboratorio pasó a 1280 y 320 px. También pasaron la compilación, el formato, la validación del contenido y la comprobación local de la política técnica.
+
+## Comparar variantes desde las fichas de entrada
+
+La ficha del ciclo `for` reúne el contador clásico, `for…of`, `for…in` y `forEach()`. Una misma consulta explica cómo escoger índices, valores, claves o acciones y cuándo hace falta detener un recorrido. La lección del calendario enlaza con esta consulta y su práctica sigue trabajando el contador en la secuencia de Fundamentos.
+
+Se revisaron 21 fichas, con 14 ejemplos ejecutables adicionales y dos ejercicios comprobables. La [correspondencia del Laboratorio](javascript-learning-topics.md#correspondencia-complementaria) localiza las comparaciones de condiciones, funciones, arreglos, objetos, clases y promesas. El catálogo conserva sus 144 fichas, IDs y requisitos de estudio. El validador comprueba los enlaces de comparación para detectar destinos inexistentes y repetidos.
+
+La prueba móvil abre `for` desde el buscador, ejecuta el ejemplo de claves, comprueba la agenda de `forEach()` y accede a su ficha especializada. Al regresar recupera el borrador y contrasta el estado de progreso. Sigue pendiente observar con principiantes si el orden y los criterios de elección les permiten transferir cada técnica.
+
+Pasaron la compilación, la validación del contenido, la revisión de formato y la comprobación técnica local. La suite de temas pasó en Chromium a 1440, 390 y 320 px. La cobertura se comprobó en serie en Windows después de agotar el tiempo del ejecutor de pruebas en paralelo. Pasaron 328 pruebas y los 59 módulos cumplieron sus mínimos por archivo.

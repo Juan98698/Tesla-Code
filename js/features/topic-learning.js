@@ -305,6 +305,7 @@ export async function mountTopicLearning(root, ctx, dependencies = {}) {
         <section id="lesson" class="lesson-content topic-theory" aria-label="Explicación del tema">
           ${teachingMarkup(data.teaching)}
           ${data.sections.map((section) => `<h3>${e(section.title)}</h3><p>${e(section.text)}</p>`).join('')}
+          ${topic.alternatives?.length ? `<section aria-label="Cuándo elegir otra opción"><h3>Cuándo elegir otra opción</h3><ul>${topic.alternatives.map(({ id, when }) => `<li>${topicLink(byId.get(id))} <span>${e(when)}</span></li>`).join('')}</ul></section>` : ''}
           ${examples
             .map(
               (example, i) => `<section><h3>${e(example.title ?? 'Predice y experimenta')}</h3>

@@ -100,6 +100,16 @@ test('method signatures and structure names find their actual lessons without re
   assert.equal(filterTopics(topics, '===')[0].id, 'comparacion');
   assert.equal(filterTopics(topics, '||')[0].id, 'logicos');
   assert.equal(filterTopics(topics, '=>')[0].id, 'flecha');
+  for (const [query, id] of [
+    ['for', 'for'],
+    ['for of', 'for-of'],
+    ['for...in', 'consulta-for-in'],
+    ['for each', 'consulta-for-each'],
+    ['Array.prototype.forEach()', 'consulta-for-each'],
+    ['.findLastIndex()', 'find'],
+    ['Promise.race()', 'componer-promesas'],
+  ])
+    assert.equal(filterTopics(topics, query)[0]?.id, id, query);
   assert.ok(filterTopics(topics, 'SOLID').some((entry) => entry.id === 'solid-dip'));
 });
 
@@ -127,6 +137,10 @@ test('the concept catalogue is sequential, covers every published lesson and has
   lookup.requires = lookup.requires.filter((base) => base !== 'map');
   const { examples } = methods[forEachIndex].body;
   examples.push(examples[0]);
+  const loops = broken.groups.find((group) => group.id === 'ciclos').topics;
+  const calendar = loops.find((topic) => topic.id === 'for');
+  calendar.alternatives.push({ id: 'missing', when: 'Otro tema' });
+  loops[0].alternatives.push(loops[0].alternatives[0]);
   broken.groups[0].topics[0].requires.push('solid-dip');
   delete broken.groups[0].topics[0].body.experiment;
   delete broken.aliases['js-cambios-con-let'];
@@ -137,6 +151,8 @@ test('the concept catalogue is sequential, covers every published lesson and has
     errors.includes('Base de ficha especializada fuera de secuencia: consulta-for-each → map'),
   );
   assert.ok(errors.includes('Ejemplo complementario inválido o repetido: map/map-contraste'));
+  assert.ok(errors.includes('Comparación sin destino válido o repetida: for'));
+  assert.ok(errors.includes('Comparación sin destino válido o repetida: while'));
   assert.ok(errors.some((error) => /Ficha sin teoría/.test(error)));
   assert.ok(errors.some((error) => /sin concepto de referencia/.test(error)));
   assert.ok(errors.some((error) => /Redirección inválida/.test(error)));
